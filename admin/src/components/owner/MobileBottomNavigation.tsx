@@ -6,8 +6,8 @@ import {
   Home,
   Building2,
   Users,
+  CreditCard,
   MessageSquare,
-  User,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,7 +28,7 @@ const navItems: NavItem[] = [
     name: "PGs",
     href: "/owner/pgs",
     icon: Building2,
-    matchPrefix: ["/owner/pgs"],
+    matchPrefix: ["/owner/pgs", "/owner/rooms"],
   },
   {
     name: "Tenants",
@@ -37,16 +37,16 @@ const navItems: NavItem[] = [
     matchPrefix: ["/owner/students"],
   },
   {
+    name: "Payments",
+    href: "/owner/payments",
+    icon: CreditCard,
+    matchPrefix: ["/owner/payments"],
+  },
+  {
     name: "Complaints",
     href: "/owner/complaints",
     icon: MessageSquare,
     matchPrefix: ["/owner/complaints"],
-  },
-  {
-    name: "Profile",
-    href: "/owner/settings",
-    icon: User,
-    matchPrefix: ["/owner/settings", "/owner/rooms", "/owner/payments"],
   },
 ];
 

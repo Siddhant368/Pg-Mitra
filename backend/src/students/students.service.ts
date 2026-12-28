@@ -772,6 +772,9 @@ export class StudentsService {
    * Seed realistic sample students for owner
    */
   async seedDemoStudents(ownerId: string): Promise<any[]> {
+    // Demo seeding is disabled. Student routes must expose only database records.
+    void ownerId;
+    return [];
     const ownerObjectId = new Types.ObjectId(ownerId);
     const pgs = await this.pgModel.find({ ownerId: ownerObjectId }).exec();
     const primaryPg = pgs[0];

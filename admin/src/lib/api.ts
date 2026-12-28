@@ -30,18 +30,22 @@ export function setAuthSession(token: string) {
   }).catch(() => {});
 }
 
-export function clearAuthSession() {
+export function clearAuthSession(): Promise<void> {
   if (typeof window !== 'undefined') {
     try {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      sessionStorage.removeItem('cached_owner_pgs');
+      sessionStorage.removeItem('cached_active_students_count');
     } catch {}
     document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
   }
 
-  // Non-blocking background cleanup
-  fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
-  fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  // Return cleanup promise so logout can await cookie deletion before redirect.
+  return Promise.allSettled([
+    fetch('/api/auth/session', { method: 'DELETE' }),
+    fetch('/api/auth/logout', { method: 'POST' }),
+  ]).then(() => {});
 }
 
 export async function fetchApi(endpoint: string, options: RequestInit = {}) {

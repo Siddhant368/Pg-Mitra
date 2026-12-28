@@ -82,7 +82,7 @@ export default function ViewBedsModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#102A56]/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div
-        className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-2xl p-4 sm:p-7 border border-[#E1EAF4] shadow-2xl relative max-h-[92vh] flex flex-col animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
+        className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-2xl p-4 sm:p-7 border border-[#E1EAF4] shadow-2xl relative max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom sm:zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
         aria-labelledby="bed-modal-title"

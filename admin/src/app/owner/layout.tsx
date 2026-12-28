@@ -42,7 +42,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 h-dvh overflow-hidden">
         {/* Top Header with Breadcrumbs, Search, Alerts, Profile */}
         <OwnerHeader
           user={user}

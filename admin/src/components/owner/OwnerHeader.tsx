@@ -17,6 +17,7 @@ import {
   ExternalLink,
   CheckCheck,
   Home,
+  Menu,
   X,
   Building2,
   BedDouble,
@@ -233,20 +234,36 @@ export default function OwnerHeader({
       {/* 1. Mobile Common Branded Top Header (Visible on ALL Admin Pages for Mobile < md) */}
       <div className="md:hidden sticky top-0 z-30 bg-gradient-to-r from-[#052E26] via-[#08756E] to-[#0B5A4B] text-white px-4 py-3 rounded-b-2xl shadow-lg shadow-[#052E26]/20 border-b border-white/10">
         <div className="flex items-center justify-between max-w-lg mx-auto">
-          {/* Left: White house logo + PGMitra brand + ADMIN SUITE */}
-          <Link href="/owner/dashboard" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xs">
-              <Building2 className="w-4 h-4 text-white stroke-[2.2]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-extrabold tracking-tight text-white leading-none">
-                PG<span className="text-[#34D399]">Mitra</span>
-              </span>
-              <span className="text-[9px] uppercase tracking-widest text-[#A7F3D0] font-semibold mt-0.5">
-                ADMIN SUITE
-              </span>
-            </div>
-          </Link>
+          {/* Left: Hamburger Drawer Toggle + PG Mitra brand */}
+          <div className="flex items-center gap-2">
+            {onMobileMenuToggle && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNotifOpen(false);
+                  setMobileProfileOpen(false);
+                  onMobileMenuToggle();
+                }}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 border border-white/15 text-white transition-all min-h-[40px] min-w-[40px] flex items-center justify-center focus:outline-hidden focus:ring-2 focus:ring-[#34D399] cursor-pointer"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="w-4.5 h-4.5 text-white" />
+              </button>
+            )}
+            <Link href="/owner/dashboard" className="flex items-center gap-2.5 group">
+              <div className="w-8 h-8 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xs">
+                <Building2 className="w-4 h-4 text-white stroke-[2.2]" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-base font-extrabold tracking-tight text-white leading-none">
+                  PG<span className="text-[#34D399]">Mitra</span>
+                </span>
+                <span className="text-[9px] uppercase tracking-widest text-[#A7F3D0] font-semibold mt-0.5">
+                  ADMIN SUITE
+                </span>
+              </div>
+            </Link>
+          </div>
 
           {/* Right Action Controls: Green/Mint Notification Bell & Avatar with Dropdown Arrow */}
           <div className="flex items-center gap-2">

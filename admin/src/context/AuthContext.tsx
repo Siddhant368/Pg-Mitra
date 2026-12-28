@@ -104,8 +104,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.error("Logout API error:", err);
     }
-    
-    clearAuthSession();
+
+    await clearAuthSession();
     setUser(null);
     window.location.href = "/login";
   };

@@ -327,7 +327,7 @@ export default function AddStudentModal({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl bg-[#F5F8FC] rounded-2xl sm:rounded-3xl shadow-2xl border border-[#E1EAF4] overflow-hidden z-10 flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-3xl bg-[#F5F8FC] rounded-2xl sm:rounded-3xl shadow-2xl border border-[#E1EAF4] overflow-hidden z-10 flex flex-col max-h-[92dvh]">
         
         {/* Header */}
         <div className="bg-white p-4 sm:p-6 border-b border-[#E1EAF4] flex items-center justify-between shrink-0">

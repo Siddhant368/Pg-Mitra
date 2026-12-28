@@ -69,6 +69,7 @@ async function bootstrap() {
       'Content-Type',
       'Authorization',
       'Accept',
+      'Idempotency-Key',
     ],
 
     optionsSuccessStatus: 204,

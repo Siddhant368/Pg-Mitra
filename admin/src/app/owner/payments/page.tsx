@@ -1,6 +1,6 @@
 export const instant = false;
-import ComingSoon from '@/components/owner/ComingSoon';
+import StudentPaymentManagement from "@/components/owner/payments/StudentPaymentManagement";
 
 export default function Page() {
-  return <ComingSoon title="Payments" />;
+  return <StudentPaymentManagement />;
 }

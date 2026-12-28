@@ -9,8 +9,6 @@ import {
   AdminNote 
 } from "@/types/student";
 import { 
-  getStoredStudents, 
-  saveStoredStudents, 
   calculateStudentStats, 
   exportStudentsToCSV 
 } from "@/lib/mockStudents";
@@ -97,38 +95,14 @@ export default function StudentDashboardClient() {
     onConfirm: () => {},
   });
 
-  // 1. Initial Load: Fetch from backend API with localStorage fallback
+  // 1. Initial Load: Fetch student records only from MongoDB
   useEffect(() => {
     let ignore = false;
     const init = async () => {
       try {
-        let loadedFromApi = false;
-        try {
-          const liveStudents = await fetchApi("/owner/students");
-          if (Array.isArray(liveStudents) && !ignore) {
-            if (liveStudents.length > 0) {
-              setStudents(liveStudents);
-              saveStoredStudents(liveStudents);
-              loadedFromApi = true;
-            } else {
-              // Try auto-seeding demo data into database if empty
-              try {
-                const seeded = await fetchApi("/owner/students/seed", { method: "POST" });
-                if (Array.isArray(seeded) && seeded.length > 0 && !ignore) {
-                  setStudents(seeded);
-                  saveStoredStudents(seeded);
-                  loadedFromApi = true;
-                }
-              } catch {}
-            }
-          }
-        } catch {
-          // Backend offline or unauthorized, fallback to stored mock data
-        }
-
-        if (!loadedFromApi && !ignore) {
-          const stored = getStoredStudents();
-          setStudents(stored);
+        const liveStudents = await fetchApi("/owner/students");
+        if (Array.isArray(liveStudents) && !ignore) {
+          setStudents(liveStudents);
         }
 
         // Try loading real PGs if backend is online
@@ -145,6 +119,11 @@ export default function StudentDashboardClient() {
         } catch {
           // Gracefully continue with default PGs
         }
+      } catch (err: any) {
+        if (!ignore) {
+          setStudents([]);
+          showToast("error", "Student Data Unavailable", err?.message || "Could not load students from the database.");
+        }
       } finally {
         if (!ignore) {
           setTimeout(() => setLoading(false), 300);
@@ -158,10 +137,9 @@ export default function StudentDashboardClient() {
     };
   }, []);
 
-  // Sync to localStorage whenever students changes
+  // Keep state synchronized only with database responses
   const updateStudents = useCallback((updated: Student[]) => {
     setStudents(updated);
-    saveStoredStudents(updated);
   }, []);
 
   // Refresh handler
@@ -171,17 +149,14 @@ export default function StudentDashboardClient() {
       const live = await fetchApi("/owner/students");
       if (Array.isArray(live)) {
         setStudents(live);
-        saveStoredStudents(live);
         setIsRefreshing(false);
         showToast("info", "Data Synchronized", "Student records refreshed from database.");
         return;
       }
-    } catch {}
-
-    const stored = getStoredStudents();
-    setStudents(stored);
+    } catch (err: any) {
+      showToast("error", "Refresh Failed", err?.message || "Student records could not be refreshed.");
+    }
     setIsRefreshing(false);
-    showToast("info", "Data Synchronized", "Student records and payment logs refreshed.");
   };
 
   // 2. Computed Lists for Filter Dropdowns
@@ -447,28 +422,12 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API add student error, saving locally:", err.message);
+      showToast(
+        "error",
+        "Student Not Added",
+        err?.message || "The student could not be saved to the database."
+      );
     }
-
-    const id = "std-" + Date.now().toString().slice(-6);
-    const studentId = `PGM-2026-${String(students.length + 101).padStart(4, "0")}`;
-    const timestamp = new Date().toISOString();
-
-    const createdStudent: Student = {
-      ...newStudentPayload,
-      id,
-      studentId,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-
-    const updated = [createdStudent, ...students];
-    updateStudents(updated);
-    showToast(
-      "success",
-      "Student Admitted Successfully",
-      `${createdStudent.name} registered with ID ${createdStudent.studentId}.`
-    );
   };
 
   // Edit Student
@@ -482,7 +441,12 @@ export default function StudentDashboardClient() {
         updatedStudent = res;
       }
     } catch (err: any) {
-      console.warn("API update student error, saving locally:", err.message);
+      showToast(
+        "error",
+        "Update Failed",
+        err?.message || "The student could not be updated in the database."
+      );
+      return;
     }
 
     const updated = students.map((s) =>
@@ -525,7 +489,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API transfer room error, updating locally:", err.message);
+      showToast("error", "Room Transfer Failed", err?.message || "The transfer could not be saved to the database.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -601,7 +566,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API rent recording error, recording locally:", err.message);
+      showToast("error", "Rent Payment Not Recorded", err?.message || "The payment could not be saved to the database.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -666,7 +632,8 @@ export default function StudentDashboardClient() {
         body: JSON.stringify({ channel, message }),
       });
     } catch (err: any) {
-      console.warn("API send notification error, logging locally:", err.message);
+      showToast("error", "Notification Not Sent", err?.message || "Notification could not be sent from the backend.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -708,7 +675,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API approve doc error, updating locally:", err.message);
+      showToast("error", "Document Approval Failed", err?.message || "The approval could not be saved.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -760,7 +728,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API reject doc error, updating locally:", err.message);
+      showToast("error", "Document Rejection Failed", err?.message || "The rejection could not be saved.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -817,7 +786,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API add note error, adding locally:", err.message);
+      showToast("error", "Note Not Added", err?.message || "The note could not be saved.");
+      return;
     }
 
     const newNote: AdminNote = {
@@ -858,7 +828,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API delete note error, removing locally:", err.message);
+      showToast("error", "Note Not Deleted", err?.message || "The note could not be deleted.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -893,7 +864,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API update status error, toggling locally:", err.message);
+      showToast("error", "Status Update Failed", err?.message || "The status could not be saved.");
+      return;
     }
 
     const updated = students.map((s) =>
@@ -919,7 +891,8 @@ export default function StudentDashboardClient() {
         try {
           await fetchApi(`/owner/students/${student.id}`, { method: "DELETE" });
         } catch (err: any) {
-          console.warn("API delete student error, removing locally:", err.message);
+          showToast("error", "Student Not Deleted", err?.message || "The student could not be deleted.");
+          return;
         }
 
         const updated = students.filter((s) => s.id !== student.id);
@@ -943,7 +916,8 @@ export default function StudentDashboardClient() {
         body: JSON.stringify({ studentIds: selectedIds }),
       });
     } catch (err: any) {
-      console.warn("API bulk approve error:", err.message);
+      showToast("error", "Bulk Action Failed", err?.message || "The documents could not be approved.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -981,7 +955,8 @@ export default function StudentDashboardClient() {
         body: JSON.stringify({ studentIds: selectedIds, accountStatus: "ACTIVE" }),
       });
     } catch (err: any) {
-      console.warn("API bulk activate error:", err.message);
+      showToast("error", "Bulk Action Failed", err?.message || "Students could not be activated.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -1000,7 +975,8 @@ export default function StudentDashboardClient() {
         body: JSON.stringify({ studentIds: selectedIds, accountStatus: "INACTIVE" }),
       });
     } catch (err: any) {
-      console.warn("API bulk deactivate error:", err.message);
+      showToast("error", "Bulk Action Failed", err?.message || "Students could not be updated.");
+      return;
     }
 
     const updated = students.map((s) => {
@@ -1032,7 +1008,8 @@ export default function StudentDashboardClient() {
             body: JSON.stringify({ studentIds: selectedIds }),
           });
         } catch (err: any) {
-          console.warn("API bulk delete error:", err.message);
+          showToast("error", "Bulk Delete Failed", err?.message || "Students could not be deleted.");
+          return;
         }
 
         const updated = students.filter((s) => !selectedIds.includes(s.id));
@@ -1083,7 +1060,8 @@ export default function StudentDashboardClient() {
         return;
       }
     } catch (err: any) {
-      console.warn("API import error, adding locally:", err.message);
+      showToast("error", "Import Failed", err?.message || "The student data could not be imported.");
+      return;
     }
 
     const updated = [...importedBatch, ...students];

@@ -59,7 +59,7 @@ export default function SendNotificationModal({
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-md bg-[#F5F8FC] rounded-2xl sm:rounded-3xl shadow-2xl border border-[#E1EAF4] overflow-hidden z-10 flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-md bg-[#F5F8FC] rounded-2xl sm:rounded-3xl shadow-2xl border border-[#E1EAF4] overflow-hidden z-10 flex flex-col max-h-[92dvh]">
         {/* Header */}
         <div className="bg-white p-4 sm:p-5 border-b border-[#E1EAF4] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
