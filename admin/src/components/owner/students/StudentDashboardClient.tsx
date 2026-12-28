@@ -1091,7 +1091,7 @@ export default function StudentDashboardClient() {
   };
 
   return (
-    <div className="min-h-full bg-[#F5F8FC] text-[#102A56] p-3 sm:p-6 md:p-8 pb-28 md:pb-8 space-y-4 sm:space-y-6 max-w-full overflow-x-hidden">
+    <div className="min-h-full bg-[#F5F8FC] text-[#102A56] p-3.5 sm:p-6 lg:p-8 pb-28 md:pb-8 space-y-5 sm:space-y-6 max-w-7xl mx-auto">
       {/* 1. Page Header */}
       <StudentHeader
         totalCount={students.length}

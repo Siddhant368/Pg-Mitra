@@ -7,7 +7,7 @@ import {
   Building2,
   Users,
   CreditCard,
-  MessageSquare,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -43,10 +43,10 @@ const navItems: NavItem[] = [
     matchPrefix: ["/owner/payments"],
   },
   {
-    name: "Complaints",
-    href: "/owner/complaints",
-    icon: MessageSquare,
-    matchPrefix: ["/owner/complaints"],
+    name: "Settings",
+    href: "/owner/settings",
+    icon: Settings,
+    matchPrefix: ["/owner/settings"],
   },
 ];
 

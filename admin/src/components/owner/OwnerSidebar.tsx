@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -11,9 +11,8 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
-  MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
+  Pin,
+  PinOff,
   Plus,
   Settings,
   UserPlus,
@@ -55,7 +54,6 @@ export const navItems: { name: string; href: string; icon: LucideIcon }[] = [
   { name: "Rooms", href: "/owner/rooms", icon: BedDouble },
   { name: "Students", href: "/owner/students", icon: UsersRound },
   { name: "Payments", href: "/owner/payments", icon: CreditCard },
-  { name: "Complaints", href: "/owner/complaints", icon: MessageSquare },
   { name: "Settings", href: "/owner/settings", icon: Settings },
 ];
 
@@ -83,7 +81,6 @@ const NAV_GROUPS: NavGroupConfig[] = [
   {
     label: "System",
     items: [
-      { name: "Complaints", href: "/owner/complaints", icon: MessageSquare },
       { name: "Settings", href: "/owner/settings", icon: Settings },
     ],
   },
@@ -96,7 +93,7 @@ const QUICK_ACTIONS = [
   { label: "Record Pay", href: "/owner/payments", icon: Wallet },
 ];
 
-const STORAGE_KEY = "pgmitra_sidebar_collapsed";
+const STORAGE_KEY = "pgmitra_sidebar_pinned";
 
 const sidebarListeners = new Set<() => void>();
 
@@ -124,17 +121,11 @@ function getSidebarServerSnapshot(): boolean {
   return false;
 }
 
-function writeSidebarCollapsed(next: boolean) {
+function writeSidebarPinned(next: boolean) {
   try {
     localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
   } catch {}
   sidebarListeners.forEach((fn) => fn());
-}
-
-interface FloatingTooltip {
-  label: string;
-  top: number;
-  left: number;
 }
 
 interface WorkspaceMeta {
@@ -168,14 +159,15 @@ export default function OwnerSidebar({
   onCloseMobile,
 }: OwnerSidebarProps) {
   const pathname = usePathname();
-  const collapsed = useSyncExternalStore(
+  const pinned = useSyncExternalStore(
     subscribeSidebar,
     getSidebarSnapshot,
     getSidebarServerSnapshot
   );
+  const [hovered, setHovered] = useState(false);
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [floatingTooltip, setFloatingTooltip] = useState<FloatingTooltip | null>(null);
   const [meta, setMeta] = useState<WorkspaceMeta>({
     primaryPgName: "",
     primaryPgCity: "",
@@ -185,29 +177,50 @@ export default function OwnerSidebar({
     overdueBills: 0,
   });
 
+  const isDesktopOpen = pinned || hovered;
+
+  const clearLeaveTimer = () => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearLeaveTimer();
+  }, []);
+
+  const handleDesktopMouseEnter = () => {
+    clearLeaveTimer();
+    setHovered(true);
+  };
+
+  const handleDesktopMouseLeave = () => {
+    clearLeaveTimer();
+    leaveTimerRef.current = setTimeout(() => {
+      setHovered(false);
+      setConfirmLogout(false);
+    }, 100);
+  };
+
+  const handleDesktopFocus = () => {
+    clearLeaveTimer();
+    setHovered(true);
+  };
+
+  const handleDesktopBlur = (e: React.FocusEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      clearLeaveTimer();
+      setHovered(false);
+      setConfirmLogout(false);
+    }
+  };
+
   const handleCloseMobile = useCallback(() => {
     setConfirmLogout(false);
-    setFloatingTooltip(null);
     onCloseMobile?.();
   }, [onCloseMobile]);
 
-  const showTooltip = (
-    e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>,
-    label: string,
-    isCollapsedView: boolean
-  ) => {
-    if (!isCollapsedView) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setFloatingTooltip({
-      label,
-      top: rect.top + rect.height / 2,
-      left: rect.right + 10,
-    });
-  };
-
-  const hideTooltip = () => setFloatingTooltip(null);
-
-  // Close mobile drawer on Escape
   useEffect(() => {
     if (!isMobileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -221,7 +234,6 @@ export default function OwnerSidebar({
   useEffect(() => {
     let active = true;
     const loadMeta = async () => {
-      // Seed immediately from cached session values if available
       try {
         const cachedPgsRaw = sessionStorage.getItem("cached_owner_pgs");
         const cachedStudentsRaw = sessionStorage.getItem(
@@ -285,10 +297,12 @@ export default function OwnerSidebar({
     };
   }, [pathname]);
 
-  const toggleCollapsed = () => {
+  const togglePinned = () => {
+    clearLeaveTimer();
     setConfirmLogout(false);
-    setFloatingTooltip(null);
-    writeSidebarCollapsed(!collapsed);
+    const nextPinned = !pinned;
+    writeSidebarPinned(nextPinned);
+    if (!nextPinned) setHovered(false);
   };
 
   const handleLogout = async () => {
@@ -342,12 +356,17 @@ export default function OwnerSidebar({
       ? pathname === href
       : pathname === href || pathname.startsWith(`${href}/`);
 
-  const renderSidebarBody = (isCollapsedView: boolean, isDrawer: boolean) => (
+  /**
+   * Fixed-geometry sidebar body:
+   * Icons, logo, photo card, nav items, and avatar NEVER move vertically or
+   * wrap text while the sidebar glides smoothly between 78px and 268px.
+   */
+  const renderSidebarBody = (expanded: boolean, isDrawer: boolean) => (
     <div
-      className={`relative flex flex-col h-full overflow-hidden bg-gradient-to-b from-[#04241E] via-[#063A32] to-[#084C42] text-white select-none ${
+      className={`relative flex flex-col h-full w-full overflow-hidden bg-gradient-to-b from-[#04241E] via-[#063A32] to-[#084C42] text-white select-none rounded-r-[24px] ${
         isDrawer
-          ? "rounded-r-[24px] shadow-[12px_0_40px_rgba(4,36,30,0.45)]"
-          : "md:rounded-r-[24px] shadow-[8px_0_32px_rgba(4,36,30,0.2)]"
+          ? "shadow-[12px_0_40px_rgba(4,36,30,0.45)]"
+          : "shadow-[8px_0_32px_rgba(4,36,30,0.20)]"
       }`}
     >
       {/* Subtle Ambient Room Backdrop Texture */}
@@ -363,231 +382,181 @@ export default function OwnerSidebar({
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-b from-[#04241E]/80 via-[#052E26]/65 to-[#04241E]/90 pointer-events-none"
       />
-      {/* Luminous Right-Edge Hairline Accent */}
+      {/* Luminous Right-Edge Hairline */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-6 bottom-6 right-0 w-px bg-gradient-to-b from-transparent via-[#34D399]/50 to-transparent z-20"
       />
-      {/* Subtle Inner Edge Highlight */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-20 shadow-[inset_-1px_0_0_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.08)] ${
-          isDrawer ? "rounded-r-[24px]" : "md:rounded-r-[24px]"
-        }`}
+        className="pointer-events-none absolute inset-0 z-20 rounded-r-[24px] shadow-[inset_-1px_0_0_rgba(255,255,255,0.08),inset_0_1px_0_rgba(255,255,255,0.08)]"
       />
 
-      {/* 1. Brand Header + Collapse Toggle */}
-      <div
-        className={`relative z-10 h-14 flex items-center shrink-0 ${
-          isCollapsedView ? "justify-center px-2" : "justify-between px-4"
-        }`}
-      >
+      {/* 1. Brand Header (Fixed h-16; logo locked at x=21px center of 78px rail) */}
+      <div className="relative z-10 h-16 flex items-center justify-between pl-[21px] pr-3.5 shrink-0">
         <Link
           href="/owner/dashboard"
           onClick={isDrawer ? handleCloseMobile : undefined}
-          onMouseEnter={(e) => showTooltip(e, "PG Mitra Dashboard", isCollapsedView)}
-          onMouseLeave={hideTooltip}
-          onFocus={(e) => showTooltip(e, "PG Mitra Dashboard", isCollapsedView)}
-          onBlur={hideTooltip}
-          className={`flex items-center gap-2.5 group min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]/60 rounded-xl ${
-            isCollapsedView ? "justify-center" : ""
-          }`}
-          aria-label={isCollapsedView ? "PG Mitra Dashboard" : undefined}
+          className="flex items-center gap-3 min-w-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]/60 rounded-xl"
         >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0F8B83] to-[#34D399] flex items-center justify-center text-[#04241E] shrink-0 shadow-lg shadow-black/25 transition-transform duration-200 group-hover:scale-105">
             <Building2 className="w-4.5 h-4.5 stroke-[2.2]" />
           </div>
-          {!isCollapsedView && (
-            <div className="flex flex-col min-w-0">
-              <span className="text-[17px] font-extrabold tracking-tight leading-none">
-                <span className="text-white">PG</span>
-                <span className="text-[#34D399]">Mitra</span>
-              </span>
-              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#A7F3D0]/85 mt-1">
-                Owner Workspace
-              </span>
-            </div>
-          )}
+          <div
+            className={`flex flex-col whitespace-nowrap transition-opacity duration-200 ${
+              expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            <span className="text-[17px] font-extrabold tracking-tight leading-none">
+              <span className="text-white">PG</span>
+              <span className="text-[#34D399]">Mitra</span>
+            </span>
+            <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#A7F3D0]/85 mt-1">
+              Owner Workspace
+            </span>
+          </div>
         </Link>
 
         {isDrawer ? (
           <button
             type="button"
             onClick={handleCloseMobile}
-            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#CBE7DF] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#CBE7DF] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             aria-label="Close navigation menu"
           >
             <X className="w-5 h-5" />
           </button>
         ) : (
-          !isCollapsedView && (
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9FD5C7] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
-            >
-              <PanelLeftClose className="w-4 h-4" />
-            </button>
-          )
+          <button
+            type="button"
+            onClick={togglePinned}
+            tabIndex={expanded ? 0 : -1}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 ${
+              expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+            } ${
+              pinned
+                ? "bg-[#34D399]/20 text-[#34D399] shadow-[inset_0_0_0_1px_rgba(52,211,153,0.35)]"
+                : "text-[#9FD5C7] hover:text-white hover:bg-white/10"
+            }`}
+            title={pinned ? "Unpin (hover to expand)" : "Pin sidebar open"}
+            aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
+            aria-pressed={pinned}
+          >
+            {pinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+          </button>
         )}
       </div>
 
-      {/* Soft Gradient Header Divider */}
+      {/* Header Gradient Divider */}
       <div
         aria-hidden="true"
         className="relative z-10 mx-4 h-px bg-gradient-to-r from-transparent via-[#34D399]/30 to-transparent shrink-0"
       />
 
-      {/* Expand Toggle when Collapsed */}
-      {isCollapsedView && !isDrawer && (
-        <div className="relative z-10 flex justify-center pt-2.5">
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            onMouseEnter={(e) => showTooltip(e, "Expand sidebar", true)}
-            onMouseLeave={hideTooltip}
-            onFocus={(e) => showTooltip(e, "Expand sidebar", true)}
-            onBlur={hideTooltip}
-            className="w-9 h-9 rounded-xl bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_0_0_1px_rgba(255,255,255,0.1)] flex items-center justify-center text-[#CBE7DF] hover:text-[#34D399] hover:bg-[#34D399]/15 hover:shadow-[inset_0_0_0_1px_rgba(52,211,153,0.45)] transition-all cursor-pointer"
-            aria-label="Expand sidebar"
+      {/* 2. Featured Workspace Photo Card (FIXED height h-[72px] — zero vertical shift!) */}
+      <div className="relative z-10 px-3 pt-3 shrink-0">
+        <div className="p-[1px] rounded-2xl bg-gradient-to-br from-[#34D399]/55 via-white/15 to-[#0F8B83]/30 shadow-[0_8px_20px_rgba(0,0,0,0.28)]">
+          <Link
+            href="/owner/pgs"
+            onClick={isDrawer ? handleCloseMobile : undefined}
+            className="relative block h-[64px] rounded-[15px] overflow-hidden group"
           >
-            <PanelLeftOpen className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+            <Image
+              src="/images/login_image.png"
+              alt="PG Mitra workspace preview"
+              fill
+              sizes="240px"
+              priority
+              className="object-cover object-[72%_45%] transition-transform duration-500 ease-out group-hover:scale-105"
+            />
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 transition-opacity duration-200 ${
+                expanded
+                  ? "bg-gradient-to-r from-[#04241E]/95 via-[#052E26]/72 to-[#04241E]/25 opacity-100"
+                  : "bg-[#04241E]/25 opacity-100"
+              }`}
+            />
 
-      {/* 2. Featured Workspace Identity Card with Gradient-Border Frame */}
-      {!isCollapsedView ? (
-        <div className="relative z-10 px-3 pt-2.5 shrink-0">
-          <div className="p-[1px] rounded-2xl bg-gradient-to-br from-[#34D399]/55 via-white/15 to-[#0F8B83]/30 shadow-[0_10px_24px_rgba(0,0,0,0.3)] hover:from-[#34D399]/80 hover:to-[#34D399]/35 transition-all">
-            <Link
-              href="/owner/pgs"
-              onClick={isDrawer ? handleCloseMobile : undefined}
-              className="relative block h-[72px] rounded-[15px] overflow-hidden group"
+            {/* Text fades smoothly without changing card height */}
+            <div
+              className={`relative z-10 flex flex-col justify-between h-full px-3 py-2 w-[240px] transition-opacity duration-200 ${
+                expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+              }`}
             >
-              <Image
-                src="/images/login_image.png"
-                alt="PG Mitra workspace preview"
-                fill
-                sizes="240px"
-                priority
-                className="object-cover object-[72%_45%] transition-transform duration-500 ease-out group-hover:scale-105"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#04241E]/95 via-[#052E26]/72 to-[#04241E]/25"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#04241E]/85 via-transparent to-transparent"
-              />
-
-              <div className="relative z-10 flex flex-col justify-between h-full px-3 py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#A7F3D0]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
-                    Active Workspace
+              <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#A7F3D0]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
+                  Active Workspace
+                </span>
+                {meta.pgCount > 0 && (
+                  <span className="text-[9.5px] font-bold text-[#A7F3D0] bg-[#04241E]/65 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)] px-1.5 py-0.5 rounded-md leading-none">
+                    {meta.pgCount} PG{meta.pgCount === 1 ? "" : "s"}
                   </span>
-                  {meta.pgCount > 0 && (
-                    <span className="text-[9.5px] font-bold text-[#A7F3D0] bg-[#04241E]/65 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)] px-1.5 py-0.5 rounded-md shrink-0 leading-none">
-                      {meta.pgCount} PG{meta.pgCount === 1 ? "" : "s"}
-                    </span>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-[12.5px] font-bold text-white truncate drop-shadow-xs leading-tight">
-                    {meta.primaryPgName || "My Properties"}
-                  </p>
-                  <p className="text-[10px] text-[#CBE7DF] mt-0.5 flex items-center gap-1 truncate leading-tight">
-                    <MapPin className="w-2.5 h-2.5 text-[#34D399] shrink-0" />
-                    <span className="truncate">
-                      {meta.primaryPgCity ||
-                        (meta.pgCount === 0
-                          ? "Add your first PG property"
-                          : "Live property dashboard")}
-                    </span>
-                  </p>
-                </div>
+                )}
               </div>
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="relative z-10 flex justify-center pt-2.5 shrink-0">
-          <div className="p-[1.5px] rounded-xl bg-gradient-to-br from-[#34D399]/70 via-white/20 to-[#0F8B83]/40 shadow-[0_6px_16px_rgba(0,0,0,0.3)]">
-            <Link
-              href="/owner/pgs"
-              onMouseEnter={(e) =>
-                showTooltip(e, meta.primaryPgName || "My Properties", true)
-              }
-              onMouseLeave={hideTooltip}
-              onFocus={(e) =>
-                showTooltip(e, meta.primaryPgName || "My Properties", true)
-              }
-              onBlur={hideTooltip}
-              aria-label={meta.primaryPgName || "My Properties"}
-              className="relative block w-9 h-9 rounded-[10.5px] overflow-hidden transition-transform hover:scale-105"
-            >
-              <Image
-                src="/images/login_image.png"
-                alt="PG preview"
-                fill
-                sizes="40px"
-                className="object-cover object-[72%_45%]"
-              />
-            </Link>
-          </div>
-        </div>
-      )}
 
-      {/* 3. Grouped Navigation (compact so no scrollbar on standard laptops) */}
-      <div
-        onScroll={hideTooltip}
-        className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-2 px-2.5 space-y-2"
+              <div className="whitespace-nowrap overflow-hidden">
+                <p className="text-[12.5px] font-bold text-white truncate leading-tight">
+                  {meta.primaryPgName || "My Properties"}
+                </p>
+                <p className="text-[10px] text-[#CBE7DF] mt-0.5 flex items-center gap-1 truncate leading-tight">
+                  <MapPin className="w-2.5 h-2.5 text-[#34D399] shrink-0" />
+                  <span className="truncate">
+                    {meta.primaryPgCity ||
+                      (meta.pgCount === 0
+                        ? "Add your first PG"
+                        : "Live workspace")}
+                  </span>
+                </p>
+              </div>
+            </div>
+          </Link>
+        </div>
+      </div>
+
+      {/* 3. Navigation (FIXED vertical rhythm, icons locked at exact x=30px!) */}
+      <nav
+        aria-label="Primary navigation"
+        className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-3 px-3 space-y-2.5"
       >
         {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="space-y-0.5">
-            {!isCollapsedView ? (
-              <p className="px-2.5 pt-0.5 pb-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#7EB9AC] leading-none">
+          <div key={group.label} className="space-y-1">
+            {/* Fixed-height group label row (fades into thin divider when collapsed) */}
+            <div className="relative h-4 flex items-center px-[18px]">
+              <p
+                className={`text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#7EB9AC] whitespace-nowrap transition-opacity duration-200 ${
+                  expanded ? "opacity-100 delay-75" : "opacity-0"
+                }`}
+              >
                 {group.label}
               </p>
-            ) : (
-              <div className="mx-3 my-1 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-            )}
+              <div
+                aria-hidden="true"
+                className={`absolute left-2.5 right-2.5 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent transition-opacity duration-200 ${
+                  expanded ? "opacity-0" : "opacity-100"
+                }`}
+              />
+            </div>
 
             {group.items.map((item) => {
               const Icon = item.icon;
               const active = isRouteActive(item.href);
               const badge = getBadge(item.badgeKey);
-              const tooltipLabel = badge
-                ? `${item.name} (${badge.count})`
-                : item.name;
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={isDrawer ? handleCloseMobile : undefined}
-                  onMouseEnter={(e) => showTooltip(e, tooltipLabel, isCollapsedView)}
-                  onMouseLeave={hideTooltip}
-                  onFocus={(e) => showTooltip(e, tooltipLabel, isCollapsedView)}
-                  onBlur={hideTooltip}
                   aria-current={active ? "page" : undefined}
-                  aria-label={isCollapsedView ? tooltipLabel : undefined}
-                  className={`relative group flex items-center rounded-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]/60 ${
-                    isCollapsedView
-                      ? "justify-center w-10 h-10 mx-auto"
-                      : "gap-2.5 px-3 min-h-[34px]"
-                  } ${
+                  className={`relative group flex items-center h-[38px] pl-[18px] pr-2.5 rounded-xl overflow-hidden transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]/60 ${
                     active
                       ? "bg-gradient-to-r from-[#34D399]/24 via-[#34D399]/10 to-transparent text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-                      : "text-[#CBE7DF] hover:bg-white/[0.06] hover:text-white font-medium"
+                      : "text-[#CBE7DF] hover:bg-white/[0.07] hover:text-white font-medium"
                   }`}
                 >
-                  {/* Glowing Left Active Indicator Bar */}
+                  {/* Glowing Left Active Indicator */}
                   {active && (
                     <span
                       aria-hidden="true"
@@ -595,199 +564,177 @@ export default function OwnerSidebar({
                     />
                   )}
 
+                  {/* Icon stays 100% motionless at x=30px */}
                   <Icon
-                    className={`w-[16px] h-[16px] shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                    className={`w-[18px] h-[18px] shrink-0 transition-colors duration-150 ${
                       active
                         ? "text-[#34D399]"
                         : "text-[#7CC2B2] group-hover:text-[#A7F3D0]"
                     }`}
                   />
 
-                  {!isCollapsedView && (
-                    <>
-                      <span className="flex-1 text-[12.5px] truncate">
-                        {item.name}
-                      </span>
-                      {badge && (
-                        <span
-                          title={badge.title}
-                          className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none tabular-nums ${badge.cls}`}
-                        >
-                          {badge.count}
-                        </span>
-                      )}
-                    </>
-                  )}
-
-                  {/* Collapsed Badge Dot */}
-                  {isCollapsedView && badge && item.badgeKey === "payments" && (
+                  {/* Collapsed dot on Payments icon */}
+                  {!expanded && badge && item.badgeKey === "payments" && (
                     <span
-                      className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-[#052E26] ${
+                      className={`absolute top-1.5 left-[34px] w-2 h-2 rounded-full ring-2 ring-[#052E26] ${
                         meta.overdueBills > 0 ? "bg-rose-400" : "bg-amber-300"
                       }`}
                     />
                   )}
+
+                  {/* Label + Badge fade smoothly without wrapping */}
+                  <div
+                    className={`flex items-center justify-between flex-1 min-w-0 ml-3 gap-2 whitespace-nowrap transition-opacity duration-200 ${
+                      expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+                    }`}
+                  >
+                    <span className="text-[13px] truncate">{item.name}</span>
+                    {badge && (
+                      <span
+                        title={badge.title}
+                        className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none tabular-nums shrink-0 ${badge.cls}`}
+                      >
+                        {badge.count}
+                      </span>
+                    )}
+                  </div>
                 </Link>
               );
             })}
           </div>
         ))}
 
-        {/* 4. Quick Actions Section */}
-        <div className="pt-0.5">
-          {!isCollapsedView ? (
-            <div className="space-y-1.5">
-              <p className="px-2.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#7EB9AC] leading-none">
-                Quick Actions
-              </p>
-              <div className="grid grid-cols-2 gap-1.5 px-0.5">
-                {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
-                  <Link
-                    key={label}
-                    href={href}
-                    onClick={isDrawer ? handleCloseMobile : undefined}
-                    className="flex items-center gap-1.5 px-2.5 h-8 rounded-xl bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.09),inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-gradient-to-br hover:from-[#34D399]/20 hover:to-[#0F8B83]/10 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(52,211,153,0.38)] text-[11px] font-semibold text-[#E8F7F3] hover:text-white transition-all active:scale-[0.98]"
-                  >
-                    <Icon className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-1.5 pt-2">
-              <div className="mx-3 mb-2 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-              <Link
-                href="/owner/pgs/add"
-                onMouseEnter={(e) => showTooltip(e, "Add PG", true)}
-                onMouseLeave={hideTooltip}
-                onFocus={(e) => showTooltip(e, "Add PG", true)}
-                onBlur={hideTooltip}
-                aria-label="Add PG"
-                className="flex items-center justify-center w-10 h-10 mx-auto rounded-xl bg-[#34D399]/18 text-[#6EE7B7] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(52,211,153,0.35)] hover:bg-[#34D399] hover:text-[#04241E] transition-all"
-              >
-                <Plus className="w-4 h-4" />
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
+        {/* 4. Quick Actions (FIXED vertical slot, fades smoothly) */}
+        <div className="pt-1 space-y-1.5">
+          <div className="relative h-4 flex items-center px-[18px]">
+            <p
+              className={`text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#7EB9AC] whitespace-nowrap transition-opacity duration-200 ${
+                expanded ? "opacity-100 delay-75" : "opacity-0"
+              }`}
+            >
+              Quick Actions
+            </p>
+            <div
+              aria-hidden="true"
+              className={`absolute left-2.5 right-2.5 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent transition-opacity duration-200 ${
+                expanded ? "opacity-0" : "opacity-100"
+              }`}
+            />
+          </div>
 
-      {/* Soft Gradient Footer Divider */}
+          <div
+            className={`grid grid-cols-2 gap-1.5 transition-opacity duration-200 w-[244px] ${
+              expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            {QUICK_ACTIONS.map(({ label, href, icon: Icon }) => (
+              <Link
+                key={label}
+                href={href}
+                onClick={isDrawer ? handleCloseMobile : undefined}
+                tabIndex={expanded ? 0 : -1}
+                className="flex items-center gap-1.5 px-2.5 h-8 rounded-xl bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.09),inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-gradient-to-br hover:from-[#34D399]/20 hover:to-[#0F8B83]/10 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),inset_0_0_0_1px_rgba(52,211,153,0.38)] text-[11px] font-semibold text-[#E8F7F3] hover:text-white whitespace-nowrap transition-all active:scale-[0.98]"
+              >
+                <Icon className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                <span>{label}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Footer Gradient Divider */}
       <div
         aria-hidden="true"
         className="relative z-10 mx-4 h-px bg-gradient-to-r from-transparent via-[#34D399]/28 to-transparent shrink-0"
       />
 
-      {/* 5. Bottom Admin Profile & Logout Section */}
-      <div className="relative z-10 p-2.5 bg-[#04241E]/45 backdrop-blur-xs shrink-0 space-y-1.5">
-        {!isCollapsedView ? (
-          <>
-            <div className="p-[1px] rounded-xl bg-gradient-to-br from-white/20 via-white/5 to-[#34D399]/30">
-              <div className="flex items-center gap-2 p-1.5 rounded-[11px] bg-[#06332C]/85">
-              <div className="relative shrink-0">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#0F8B83] to-[#34D399] text-[#04241E] flex items-center justify-center text-[11px] font-extrabold shadow-xs">
-                  {getInitials(user?.name)}
-                </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] ring-2 ring-[#052E26]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-white truncate leading-tight">
-                  {user?.name || "Owner"}
-                </p>
-                <p className="text-[10px] font-semibold text-[#6EE7B7] truncate mt-0.5 leading-none">
-                  {formatRole(user?.role)}
-                </p>
-              </div>
-              <Link
-                href="/owner/settings"
-                onClick={isDrawer ? handleCloseMobile : undefined}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-[#9FD5C7] hover:text-white hover:bg-white/10 transition-colors shrink-0"
-                title="Settings"
-                aria-label="Open settings"
-              >
-                <Settings className="w-3.5 h-3.5" />
-              </Link>
-              </div>
+      {/* 5. Bottom Profile & Logout (Fixed geometry — avatar locked at x=21px!) */}
+      <div className="relative z-10 py-3 bg-[#04241E]/45 backdrop-blur-xs shrink-0 space-y-2">
+        {/* Profile Row */}
+        <div className="flex items-center gap-2.5 pl-[21px] pr-3 h-10">
+          <Link
+            href="/owner/settings"
+            onClick={isDrawer ? handleCloseMobile : undefined}
+            className="relative shrink-0"
+            aria-label="Open settings"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0F8B83] to-[#34D399] text-[#04241E] flex items-center justify-center text-xs font-extrabold shadow-xs hover:opacity-90 transition-opacity">
+              {getInitials(user?.name)}
             </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] ring-2 ring-[#052E26]" />
+          </Link>
 
-            {confirmLogout ? (
-              <div className="rounded-xl shadow-[inset_0_0_0_1px_rgba(251,113,133,0.3)] bg-rose-950/60 p-2 space-y-1.5">
-                <p className="text-[11px] font-semibold text-rose-100 text-center">
-                  Sign out of PG Mitra?
-                </p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmLogout(false)}
-                    disabled={loggingOut}
-                    className="h-7 rounded-lg shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer disabled:opacity-60"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    disabled={loggingOut}
-                    aria-busy={loggingOut}
-                    className="h-7 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-bold text-white cursor-pointer disabled:opacity-70"
-                  >
-                    {loggingOut ? "Signing out..." : "Logout"}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmLogout(true)}
-                className="flex items-center justify-center gap-2 w-full min-h-[34px] px-3 rounded-xl text-xs font-semibold text-rose-200 hover:bg-rose-500/20 hover:shadow-[inset_0_0_0_1px_rgba(251,113,133,0.28)] transition-all cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Logout</span>
-              </button>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
+          <div
+            className={`flex items-center justify-between flex-1 min-w-0 gap-2 whitespace-nowrap transition-opacity duration-200 ${
+              expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white truncate leading-tight">
+                {user?.name || "Owner"}
+              </p>
+              <p className="text-[10px] font-semibold text-[#6EE7B7] truncate mt-0.5 leading-none">
+                {formatRole(user?.role)}
+              </p>
+            </div>
             <Link
               href="/owner/settings"
-              onMouseEnter={(e) =>
-                showTooltip(
-                  e,
-                  `${user?.name || "Owner"} · ${formatRole(user?.role)}`,
-                  true
-                )
-              }
-              onMouseLeave={hideTooltip}
-              onFocus={(e) =>
-                showTooltip(
-                  e,
-                  `${user?.name || "Owner"} · ${formatRole(user?.role)}`,
-                  true
-                )
-              }
-              onBlur={hideTooltip}
+              onClick={isDrawer ? handleCloseMobile : undefined}
+              tabIndex={expanded ? 0 : -1}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#9FD5C7] hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              title="Settings"
               aria-label="Open settings"
-              className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0F8B83] to-[#34D399] text-[#04241E] flex items-center justify-center text-xs font-extrabold relative hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]/60"
             >
-              {getInitials(user?.name)}
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] ring-2 ring-[#052E26]" />
+              <Settings className="w-4 h-4" />
             </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              aria-busy={loggingOut}
-              onMouseEnter={(e) => showTooltip(e, loggingOut ? "Signing out..." : "Logout", true)}
-              onMouseLeave={hideTooltip}
-              onFocus={(e) => showTooltip(e, loggingOut ? "Signing out..." : "Logout", true)}
-              onBlur={hideTooltip}
-              aria-label="Logout"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-rose-200 hover:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           </div>
+        </div>
+
+        {/* Logout Row */}
+        {expanded && confirmLogout ? (
+          <div className="mx-3 rounded-xl shadow-[inset_0_0_0_1px_rgba(251,113,133,0.3)] bg-rose-950/60 p-2 space-y-1.5">
+            <p className="text-[11px] font-semibold text-rose-100 text-center whitespace-nowrap">
+              Sign out of PG Mitra?
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setConfirmLogout(false)}
+                disabled={loggingOut}
+                className="h-7 rounded-lg shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-busy={loggingOut}
+                className="h-7 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-bold text-white cursor-pointer disabled:opacity-70"
+              >
+                {loggingOut ? "Signing out..." : "Logout"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={expanded ? () => setConfirmLogout(true) : handleLogout}
+            disabled={loggingOut}
+            aria-busy={loggingOut}
+            aria-label="Logout"
+            className="flex items-center w-full h-9 pl-[30px] pr-3 text-rose-200 hover:bg-rose-500/20 hover:text-rose-100 transition-colors cursor-pointer disabled:opacity-60 overflow-hidden"
+          >
+            <LogOut className="w-[18px] h-[18px] shrink-0" />
+            <span
+              className={`ml-3 text-xs font-semibold whitespace-nowrap transition-opacity duration-200 ${
+                expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"
+              }`}
+            >
+              Logout
+            </span>
+          </button>
         )}
       </div>
     </div>
@@ -795,29 +742,29 @@ export default function OwnerSidebar({
 
   return (
     <>
-      {/* Desktop Collapsible Sidebar */}
-      <aside
-        aria-label="Admin sidebar navigation"
-        className={`hidden md:flex flex-col shrink-0 h-dvh sticky top-0 z-20 transition-[width] duration-200 ease-out ${
-          collapsed ? "w-[78px]" : "w-[268px]"
+      {/* Desktop Hover-to-Expand Sidebar (with optional Pin lock) */}
+      <div
+        className={`hidden md:block shrink-0 h-dvh sticky top-0 z-40 transition-[width] duration-250 ease-out ${
+          pinned ? "w-[268px]" : "w-[78px]"
         }`}
       >
-        {renderSidebarBody(collapsed, false)}
-      </aside>
-
-      {/* Viewport-anchored Floating Tooltip for Collapsed Desktop Mode */}
-      {collapsed && floatingTooltip && (
-        <div
-          role="tooltip"
-          style={{
-            top: floatingTooltip.top,
-            left: floatingTooltip.left,
-          }}
-          className="hidden md:block fixed -translate-y-1/2 z-50 pointer-events-none whitespace-nowrap rounded-lg bg-[#04241E] text-white px-2.5 py-1.5 text-[11px] font-semibold shadow-[0_10px_28px_rgba(0,0,0,0.4),inset_0_0_0_1px_rgba(52,211,153,0.35)]"
+        <aside
+          aria-label="Admin sidebar navigation"
+          onMouseEnter={handleDesktopMouseEnter}
+          onMouseLeave={handleDesktopMouseLeave}
+          onFocus={handleDesktopFocus}
+          onBlur={handleDesktopBlur}
+          className={`absolute left-0 top-0 bottom-0 h-dvh flex flex-col transition-[width,box-shadow] duration-250 ease-out rounded-r-[24px] ${
+            isDesktopOpen
+              ? pinned
+                ? "w-[268px]"
+                : "w-[268px] shadow-[18px_0_48px_rgba(4,36,30,0.34)]"
+              : "w-[78px]"
+          }`}
         >
-          {floatingTooltip.label}
-        </div>
-      )}
+          {renderSidebarBody(isDesktopOpen, false)}
+        </aside>
+      </div>
 
       {/* Mobile Drawer Backdrop */}
       {isMobileOpen && (
@@ -831,13 +778,13 @@ export default function OwnerSidebar({
       <aside
         aria-label="Mobile navigation menu"
         aria-hidden={!isMobileOpen}
-        className={`fixed top-0 bottom-0 left-0 w-[min(290px,85vw)] h-dvh bg-[#04241E] z-50 flex flex-col md:hidden transform transition-[transform,visibility] duration-300 ease-out shadow-2xl pb-[env(safe-area-inset-bottom,0px)] ${
+        className={`fixed top-0 bottom-0 left-0 w-[min(290px,85vw)] h-dvh bg-[#04241E] rounded-r-[24px] z-50 flex flex-col md:hidden transform transition-[transform,visibility] duration-300 ease-out shadow-2xl pb-[env(safe-area-inset-bottom,0px)] ${
           isMobileOpen
             ? "translate-x-0 visible pointer-events-auto"
             : "-translate-x-full invisible pointer-events-none"
         }`}
       >
-        {renderSidebarBody(false, true)}
+        {renderSidebarBody(true, true)}
       </aside>
     </>
   );

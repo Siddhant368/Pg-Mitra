@@ -139,15 +139,14 @@ export default function StudentTable({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E1EAF4] shadow-sm overflow-hidden flex flex-col">
-      {/* 1. Desktop & Tablet Modern 2026 Table */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-left text-xs sm:text-sm text-[#102A56] border-collapse">
-          {/* Frosted / Styled Table Header */}
-          <thead className="bg-[#F5F8FC]/90 backdrop-blur-xs text-[#7186A5] border-b border-[#E1EAF4] select-none text-[11px] font-black uppercase tracking-wider">
+    <div className="bg-white rounded-2xl border border-[#E1EAF4] shadow-[0_2px_12px_rgba(16,42,86,0.04)] overflow-hidden flex flex-col">
+      {/* 1. Desktop & Tablet Compact No-Scroll Table (All data visible in one view) */}
+      <div className="hidden md:block w-full">
+        <table className="w-full table-fixed text-left text-xs text-[#102A56] border-collapse">
+          <thead className="bg-[#F5F8FC] text-[#6B7F7B] border-b border-[#E3ECEA] select-none text-[10.5px] font-bold uppercase tracking-wider">
             <tr>
-              {/* Checkbox column */}
-              <th scope="col" className="w-12 px-4 py-3.5 text-center">
+              {/* Checkbox */}
+              <th scope="col" className="w-10 px-2.5 py-3 text-center">
                 <input
                   type="checkbox"
                   checked={isAllSelected}
@@ -157,73 +156,58 @@ export default function StudentTable({
                 />
               </th>
 
-              {/* Resident Profile */}
-              <th scope="col" className="px-4 py-3.5">
+              {/* Resident + Contact */}
+              <th scope="col" className="w-[29%] px-2.5 py-3">
                 <button
                   onClick={() => onSort("name")}
-                  className="flex items-center gap-1.5 hover:text-[#102A56] group cursor-pointer transition-colors"
+                  className="flex items-center gap-1 hover:text-[#063A32] group cursor-pointer transition-colors"
                 >
-                  <span>Resident Profile</span>
+                  <span>Resident & Contact</span>
                   {renderSortIndicator("name")}
                 </button>
               </th>
 
-              {/* Instant Contact */}
-              <th scope="col" className="px-4 py-3.5">
-                <span>Quick Contact</span>
-              </th>
-
-              {/* PG / Accommodation */}
-              <th scope="col" className="px-4 py-3.5">
-                <span>Property</span>
-              </th>
-
-              {/* Room & Bed */}
-              <th scope="col" className="px-4 py-3.5">
+              {/* Room & Property */}
+              <th scope="col" className="w-[21%] px-2.5 py-3">
                 <button
                   onClick={() => onSort("room")}
-                  className="flex items-center gap-1.5 hover:text-[#102A56] group cursor-pointer transition-colors"
+                  className="flex items-center gap-1 hover:text-[#063A32] group cursor-pointer transition-colors"
                 >
-                  <span>Room & Bed</span>
+                  <span>Room & PG</span>
                   {renderSortIndicator("room")}
                 </button>
               </th>
 
               {/* Rent & Dues */}
-              <th scope="col" className="px-4 py-3.5">
+              <th scope="col" className="w-[17%] px-2.5 py-3">
                 <button
                   onClick={() => onSort("rentAmount")}
-                  className="flex items-center gap-1.5 hover:text-[#102A56] group cursor-pointer transition-colors"
+                  className="flex items-center gap-1 hover:text-[#063A32] group cursor-pointer transition-colors"
                 >
-                  <span>Rent Status</span>
+                  <span>Rent</span>
                   {renderSortIndicator("rentAmount")}
                 </button>
               </th>
 
-              {/* KYC Status */}
-              <th scope="col" className="px-4 py-3.5">
+              {/* KYC & Account Status */}
+              <th scope="col" className="w-[18%] px-2.5 py-3">
                 <button
                   onClick={() => onSort("verificationStatus")}
-                  className="flex items-center gap-1.5 hover:text-[#102A56] group cursor-pointer transition-colors"
+                  className="flex items-center gap-1 hover:text-[#063A32] group cursor-pointer transition-colors"
                 >
-                  <span>KYC Status</span>
+                  <span>KYC & Status</span>
                   {renderSortIndicator("verificationStatus")}
                 </button>
               </th>
 
-              {/* Account State */}
-              <th scope="col" className="px-4 py-3.5 text-center">
-                <span>Status</span>
-              </th>
-
-              {/* Actions Column */}
-              <th scope="col" className="px-4 py-3.5 text-right">
+              {/* Actions */}
+              <th scope="col" className="w-[11%] px-2.5 py-3 text-right">
                 <span>Actions</span>
               </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#E1EAF4]/70">
+          <tbody className="divide-y divide-[#EFF4FA]">
             {students.map((student, idx) => {
               const isSelected = selectedIds.includes(student.id);
               const initials = student.name
@@ -237,12 +221,12 @@ export default function StudentTable({
               return (
                 <tr
                   key={student.id}
-                  className={`group transition-all duration-150 hover:bg-[#F5F8FC] ${
-                    isSelected ? "bg-[#E8F7F5]/50 border-l-4 border-l-[#0F8B83]" : ""
+                  className={`group transition-colors duration-150 hover:bg-[#F5FAF9] ${
+                    isSelected ? "bg-[#E8F7F5]/55 shadow-[inset_3px_0_0_#0F8B83]" : ""
                   }`}
                 >
                   {/* Checkbox */}
-                  <td className="px-4 py-3.5 text-center">
+                  <td className="px-2.5 py-3 text-center align-middle">
                     <input
                       type="checkbox"
                       checked={isSelected}
@@ -252,24 +236,23 @@ export default function StudentTable({
                     />
                   </td>
 
-                  {/* Resident Profile (Avatar, Name, ID, Course) */}
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-3">
+                  {/* Resident + Quick Contact */}
+                  <td className="px-2.5 py-3 align-middle">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <div className="relative shrink-0">
                         <div
                           onClick={() => onViewStudent(student)}
-                          className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${getAvatarGradient(
+                          className={`w-9 h-9 rounded-xl bg-gradient-to-br ${getAvatarGradient(
                             idx
-                          )} text-white flex items-center justify-center font-extrabold text-xs shadow-2xs cursor-pointer hover:scale-105 transition-transform`}
+                          )} text-white flex items-center justify-center font-extrabold text-[11px] shadow-xs cursor-pointer hover:scale-105 transition-transform`}
                           title="Click to view dossier"
                         >
                           {initials}
                         </div>
-                        {/* Status Dot */}
                         <span
-                          className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
+                          className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
                             student.accountStatus === "ACTIVE"
-                              ? "bg-[#16A34A]"
+                              ? "bg-emerald-500"
                               : student.accountStatus === "NOTICE"
                               ? "bg-amber-500"
                               : "bg-slate-400"
@@ -277,213 +260,194 @@ export default function StudentTable({
                         />
                       </div>
 
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <button
                             onClick={() => onViewStudent(student)}
-                            className="font-extrabold text-[#102A56] hover:text-[#0F8B83] transition-colors truncate text-left cursor-pointer text-sm"
+                            className="font-extrabold text-[#102A56] hover:text-[#0F8B83] transition-colors truncate text-left cursor-pointer text-[13px] leading-tight"
                           >
                             {student.name}
                           </button>
-                          <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-md bg-[#F5F8FC] text-[#0F8B83] border border-[#0F8B83]/20">
+                          <span className="hidden lg:inline-block text-[9.5px] font-bold font-mono px-1.5 py-0.5 rounded bg-[#E8F7F5] text-[#0F8B83] shrink-0 leading-none">
                             {student.studentId}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#7186A5] truncate flex items-center gap-1 mt-0.5">
-                          <span className="font-semibold text-slate-700">{student.academic.course}</span>
-                          <span>•</span>
-                          <span className="truncate max-w-[150px]">{student.academic.college}</span>
+
+                        <div className="flex items-center gap-1.5 min-w-0 text-[11px] text-[#7186A5]">
+                          <span className="truncate font-medium tabular-nums">
+                            {student.phone}
+                          </span>
+                          <a
+                            href={`https://wa.me/91${cleanPhone}?text=Hello%20${encodeURIComponent(
+                              student.name
+                            )},%20this%20is%20from%20PG%20Management.`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition-colors shrink-0"
+                            title="WhatsApp"
+                          >
+                            <MessageCircle className="w-3 h-3" />
+                          </a>
+                          <a
+                            href={`tel:${student.phone}`}
+                            className="p-1 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-600 transition-colors shrink-0"
+                            title={`Call ${student.phone}`}
+                          >
+                            <Phone className="w-3 h-3" />
+                          </a>
+                          <button
+                            onClick={(e) => copyToClipboard(student.phone, `table-phone-${student.id}`, e)}
+                            className="p-1 rounded-md hover:bg-slate-100 text-[#7186A5] hover:text-[#102A56] transition-colors shrink-0 cursor-pointer"
+                            title="Copy phone"
+                          >
+                            {copiedId === `table-phone-${student.id}` ? (
+                              <Check className="w-3 h-3 text-emerald-600" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
                         </div>
                       </div>
                     </div>
                   </td>
 
-                  {/* Quick Contact (WhatsApp, Call, Copy) */}
-                  <td className="px-4 py-3.5 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
-                      {/* WhatsApp Button */}
-                      <a
-                        href={`https://wa.me/91${cleanPhone}?text=Hello%20${encodeURIComponent(
-                          student.name
-                        )},%20this%20is%20from%20PG%20Management.`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#16A34A] text-[11px] font-bold border border-emerald-200 transition-colors shadow-2xs"
-                        title="Chat on WhatsApp"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Chat</span>
-                      </a>
-
-                      {/* Call Button */}
-                      <a
-                        href={`tel:${student.phone}`}
-                        className="p-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition-colors shadow-2xs"
-                        title={`Call ${student.phone}`}
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                      </a>
-
-                      {/* Copy Phone */}
-                      <button
-                        onClick={(e) => copyToClipboard(student.phone, `table-phone-${student.id}`, e)}
-                        className="p-1.5 rounded-xl hover:bg-slate-100 text-[#7186A5] hover:text-[#102A56] transition-colors"
-                        title="Copy phone"
-                      >
-                        {copiedId === `table-phone-${student.id}` ? (
-                          <Check className="w-3.5 h-3.5 text-[#16A34A]" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </td>
-
-                  {/* PG / Property */}
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-7 h-7 rounded-lg bg-[#E8F7F5] text-[#0F8B83] flex items-center justify-center shrink-0">
-                        <Building2 className="w-4 h-4" />
+                  {/* Room & PG (Merged cleanly) */}
+                  <td className="px-2.5 py-3 align-middle">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="inline-flex items-center gap-1 text-xs font-extrabold text-[#102A56] max-w-full">
+                        <BedDouble className="w-3.5 h-3.5 text-[#0F8B83] shrink-0" />
+                        <span className="truncate">
+                          Rm {student.accommodation.roomNumber} · {student.accommodation.bedNumber}
+                        </span>
                       </div>
-                      <div className="min-w-0">
-                        <div className="font-bold text-xs text-[#102A56] truncate">
-                          {student.accommodation.pgName}
-                        </div>
-                        <div className="text-[10px] text-[#7186A5] truncate">
-                          {student.accommodation.building || "Main Block"} • Floor {student.accommodation.floor}
-                        </div>
+                      <div className="flex items-center gap-1 text-[11px] text-[#7186A5] min-w-0">
+                        <Building2 className="w-3 h-3 text-[#7EB9AC] shrink-0" />
+                        <span className="truncate">{student.accommodation.pgName}</span>
+                      </div>
+                      <div className="text-[10px] text-[#8C9FB8] truncate">
+                        Fl {student.accommodation.floor} · {student.accommodation.sharingType}
                       </div>
                     </div>
                   </td>
 
-                  {/* Room Number & Bed */}
-                  <td className="px-4 py-3.5">
-                    <div className="inline-flex flex-col">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F5F8FC] text-[#102A56] border border-[#E1EAF4] font-extrabold text-xs">
-                        <BedDouble className="w-3.5 h-3.5 text-[#0F8B83]" />
-                        <span>Room {student.accommodation.roomNumber}</span>
-                        <span className="text-[#0F8B83]">({student.accommodation.bedNumber})</span>
-                      </div>
-                      <span className="text-[10px] font-medium text-[#7186A5] mt-0.5 pl-1">
-                        {student.accommodation.sharingType} Sharing
-                      </span>
-                    </div>
-                  </td>
-
-                  {/* Rent Status & Dues */}
-                  <td className="px-4 py-3.5 whitespace-nowrap">
-                    <div className="space-y-1">
+                  {/* Rent Status & Monthly */}
+                  <td className="px-2.5 py-3 align-middle">
+                    <div className="space-y-1 min-w-0">
                       {student.rentStatus === "PAID" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#DCFCE7] text-[#16A34A] border border-[#16A34A]/20">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#DCFCE7] text-[#15803D]">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
                           Paid
                         </span>
                       )}
                       {student.rentStatus === "PENDING" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#D97706] border border-[#D97706]/20">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#D97706] animate-pulse" />
-                          Pending (₹{student.rentDueAmount.toLocaleString("en-IN")})
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#FEF3C7] text-[#B45309]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+                          Pending
                         </span>
                       )}
                       {student.rentStatus === "OVERDUE" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-ping" />
-                          Overdue (₹{student.rentDueAmount.toLocaleString("en-IN")})
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-700 ring-1 ring-rose-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
+                          Overdue
                         </span>
                       )}
                       {student.rentStatus === "PARTIAL" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-50 text-sky-700 ring-1 ring-sky-200">
                           <span className="w-1.5 h-1.5 rounded-full bg-sky-600" />
-                          Partial (₹{student.rentDueAmount.toLocaleString("en-IN")})
+                          Partial
                         </span>
                       )}
-                      <div className="text-[11px] font-mono font-bold text-[#102A56] pl-1">
+                      <div className="text-[11px] font-bold text-[#102A56] tabular-nums truncate">
                         ₹{student.accommodation.monthlyRent.toLocaleString("en-IN")}/mo
                       </div>
+                      {student.rentStatus !== "PAID" && student.rentDueAmount > 0 && (
+                        <div className="text-[10px] font-bold text-rose-600 tabular-nums truncate">
+                          Due ₹{student.rentDueAmount.toLocaleString("en-IN")}
+                        </div>
+                      )}
                     </div>
                   </td>
 
-                  {/* KYC Verification with 1-Click Approve */}
-                  <td className="px-4 py-3.5 whitespace-nowrap">
-                    {student.verificationStatus === "VERIFIED" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#DCFCE7] text-[#16A34A] border border-[#16A34A]/20">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        Verified
-                      </span>
-                    ) : student.verificationStatus === "PENDING" ? (
-                      <div className="inline-flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#D97706]">
-                          <ShieldAlert className="w-3.5 h-3.5" />
-                          Review
-                        </span>
-                        <button
-                          onClick={() => onApproveVerification(student)}
-                          className="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-2xs transition-colors"
-                          title="Instant Verify Resident"
-                        >
-                          Approve
-                        </button>
+                  {/* KYC & Account Status (Merged cleanly) */}
+                  <td className="px-2.5 py-3 align-middle">
+                    <div className="flex flex-col items-start gap-1 min-w-0">
+                      <div className="flex items-center gap-1 flex-wrap">
+                        {student.verificationStatus === "VERIFIED" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DCFCE7] text-[#15803D]">
+                            <ShieldCheck className="w-3 h-3" />
+                            KYC OK
+                          </span>
+                        ) : student.verificationStatus === "PENDING" ? (
+                          <>
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#B45309]">
+                              <ShieldAlert className="w-3 h-3" />
+                              Review
+                            </span>
+                            <button
+                              onClick={() => onApproveVerification(student)}
+                              className="px-1.5 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[9.5px] font-bold transition-colors cursor-pointer"
+                              title="Approve KYC"
+                            >
+                              Approve
+                            </button>
+                          </>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700">
+                            <ShieldX className="w-3 h-3" />
+                            Rejected
+                          </span>
+                        )}
                       </div>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                        <ShieldX className="w-3.5 h-3.5" />
-                        Rejected
+
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase tracking-wide ${
+                          student.accountStatus === "ACTIVE"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : student.accountStatus === "NOTICE"
+                            ? "bg-amber-50 text-amber-700"
+                            : student.accountStatus === "BLACKLISTED"
+                            ? "bg-rose-600 text-white"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {student.accountStatus}
                       </span>
-                    )}
+                    </div>
                   </td>
 
-                  {/* Account Status */}
-                  <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-                        student.accountStatus === "ACTIVE"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : student.accountStatus === "NOTICE"
-                          ? "bg-amber-50 text-amber-700 border border-amber-200"
-                          : student.accountStatus === "BLACKLISTED"
-                          ? "bg-rose-600 text-white"
-                          : "bg-slate-100 text-slate-700 border border-slate-200"
-                      }`}
-                    >
-                      {student.accountStatus}
-                    </span>
-                  </td>
-
-                  {/* Actions Column */}
-                  <td className="px-4 py-3.5 text-right whitespace-nowrap relative">
-                    <div className="flex items-center justify-end gap-1.5">
-                      {/* View Profile Drawer */}
+                  {/* Actions */}
+                  <td className="px-2.5 py-3 text-right align-middle relative">
+                    <div className="flex items-center justify-end gap-0.5">
                       <button
                         onClick={() => onViewStudent(student)}
-                        className="p-1.5 rounded-xl text-[#7186A5] hover:text-[#0F8B83] hover:bg-[#E8F7F5] transition-colors cursor-pointer"
-                        title="View Full Profile Dossier"
+                        className="p-1.5 rounded-lg text-[#7186A5] hover:text-[#0F8B83] hover:bg-[#E8F7F5] transition-colors cursor-pointer"
+                        title="View Full Profile"
+                        aria-label={`View ${student.name}`}
                       >
                         <Eye className="w-4 h-4" />
                       </button>
 
-                      {/* Quick Record Rent */}
                       <button
                         onClick={() => onRecordRent(student)}
-                        className="p-1.5 rounded-xl text-[#7186A5] hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#7186A5] hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
                         title="Collect Rent"
+                        aria-label={`Collect rent for ${student.name}`}
                       >
                         <CreditCard className="w-4 h-4" />
                       </button>
 
-                      {/* Dropdown Menu Trigger */}
                       <div className="relative" data-student-action-menu>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             setActiveDropdownId(activeDropdownId === student.id ? null : student.id);
                           }}
-                          className="p-1.5 rounded-xl text-[#7186A5] hover:text-[#102A56] hover:bg-[#F5F8FC] transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-[#7186A5] hover:text-[#102A56] hover:bg-[#F5F8FC] transition-colors cursor-pointer"
                           aria-label="More actions"
                         >
                           <MoreVertical className="w-4 h-4" />
                         </button>
 
-                        {/* Dropdown Popup */}
                         {activeDropdownId === student.id && (
                           <div className="absolute right-0 top-8 w-52 bg-white rounded-2xl shadow-2xl border border-[#E1EAF4] py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150 text-left">
                             <button
@@ -491,7 +455,7 @@ export default function StudentTable({
                                 onViewStudent(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] cursor-pointer"
                             >
                               <Eye className="w-4 h-4 text-[#0F8B83]" />
                               <span>View Resident Dossier</span>
@@ -502,7 +466,7 @@ export default function StudentTable({
                                 onRecordRent(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] cursor-pointer"
                             >
                               <CreditCard className="w-4 h-4 text-emerald-600" />
                               <span>Collect / Record Rent</span>
@@ -513,7 +477,7 @@ export default function StudentTable({
                                 onAssignRoom(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] cursor-pointer"
                             >
                               <BedDouble className="w-4 h-4 text-sky-600" />
                               <span>Reassign / Transfer Room</span>
@@ -524,7 +488,7 @@ export default function StudentTable({
                                 onEditStudent(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] cursor-pointer"
                             >
                               <Edit3 className="w-4 h-4 text-[#7186A5]" />
                               <span>Edit Resident Info</span>
@@ -535,7 +499,7 @@ export default function StudentTable({
                                 onSendNotification(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] cursor-pointer"
                             >
                               <Send className="w-4 h-4 text-indigo-600" />
                               <span>Send Notice / Alert</span>
@@ -548,7 +512,7 @@ export default function StudentTable({
                                 onToggleActiveStatus(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-amber-600 hover:bg-amber-50"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-amber-600 hover:bg-amber-50 cursor-pointer"
                             >
                               {student.accountStatus === "ACTIVE" ? (
                                 <>
@@ -568,7 +532,7 @@ export default function StudentTable({
                                 onDeleteStudent(student);
                                 setActiveDropdownId(null);
                               }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                               <span>Remove / Delete</span>

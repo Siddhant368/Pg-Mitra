@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { 
-  UserPlus, 
-  Download, 
-  Upload, 
-  Users, 
-  FileSpreadsheet, 
+import Image from "next/image";
+import {
   ChevronDown,
-  RefreshCw,
+  Download,
+  FileSpreadsheet,
   LayoutGrid,
+  MoreHorizontal,
+  RefreshCw,
   Table as TableIcon,
-  Sparkles,
-  ShieldCheck,
-  MoreHorizontal
+  Upload,
+  UserPlus,
+  Users,
 } from "lucide-react";
 
 interface StudentHeaderProps {
@@ -60,111 +59,128 @@ export default function StudentHeader({
   }, []);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-white via-[#F8FBFC] to-[#F0FAF9] border border-[#E1EAF4] p-3 sm:p-6 shadow-sm">
-      {/* Decorative ambient background mesh */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-[#0F8B83]/8 via-[#34D399]/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-10 -left-10 w-60 h-60 bg-gradient-to-tr from-[#102A56]/5 to-transparent rounded-full blur-2xl pointer-events-none" />
+    <section className="relative rounded-[24px] overflow-hidden shadow-[0_12px_34px_rgba(4,36,30,0.18)] border border-[#0F8B83]/20 min-h-[140px] sm:min-h-[178px]">
+      {/* Sunlit Emerald-Teal Study Room Banner */}
+      <Image
+        src="/images/login_image.png"
+        alt="PG Mitra resident workspace"
+        fill
+        sizes="(max-width: 1280px) 100vw, 1216px"
+        priority
+        className="object-cover object-[72%_52%]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-r from-[#04241E]/95 via-[#063A32]/82 to-[#04241E]/38"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-t from-[#04241E]/75 via-transparent to-transparent"
+      />
 
-      {/* ======================================================== */}
-      {/* 1. MOBILE STREAMLINED HEADER (sm:hidden - Zero Clutter) */}
-      {/* ======================================================== */}
-      <div className="sm:hidden relative z-10 space-y-2.5">
-        {/* Top Bar: Title, Count, and Actions */}
+      {/* 1. Mobile Header (sm:hidden) */}
+      <div className="sm:hidden relative z-10 p-4 flex flex-col justify-between gap-4">
         <div className="flex items-center justify-between gap-2">
-          {/* Title with Count */}
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-xl font-black tracking-tight text-[#102A56] truncate">
-              Residents
-            </h1>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#E8F7F5] text-[#0F8B83] border border-[#0F8B83]/20 shrink-0">
-              {totalCount}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#04241E]/65 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(52,211,153,0.35)] text-[10px] font-bold text-[#A7F3D0] tabular-nums">
+              <Users className="w-3 h-3 text-[#34D399]" />
+              {totalCount} Residents
             </span>
             {filteredCount !== totalCount && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white text-[#7186A5] border border-[#E1EAF4] shrink-0">
-                {filteredCount}
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/12 text-white">
+                {filteredCount} shown
               </span>
             )}
           </div>
 
-          {/* Right Action Icons: View Switcher, Overflow Menu, Admit Button */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* View Mode Toggle Switch */}
             {onViewModeChange && (
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-white border border-[#E1EAF4] shadow-2xs">
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#04241E]/65 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]">
                 <button
+                  type="button"
                   onClick={() => onViewModeChange("table")}
-                  className={`p-1.5 rounded-lg transition-all ${
+                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                     viewMode === "table"
-                      ? "bg-[#102A56] text-white shadow-xs"
-                      : "text-[#7186A5] hover:text-[#102A56]"
+                      ? "bg-[#34D399] text-[#04241E]"
+                      : "text-[#CBE7DF]"
                   }`}
                   title="Table View"
+                  aria-label="Table View"
                 >
                   <TableIcon className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => onViewModeChange("grid")}
-                  className={`p-1.5 rounded-lg transition-all ${
+                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                     viewMode === "grid"
-                      ? "bg-[#102A56] text-white shadow-xs"
-                      : "text-[#7186A5] hover:text-[#102A56]"
+                      ? "bg-[#34D399] text-[#04241E]"
+                      : "text-[#CBE7DF]"
                   }`}
                   title="Grid View"
+                  aria-label="Grid View"
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
 
-            {/* Overflow Menu (Sync, Import, Export) */}
             <div className="relative" ref={mobileMenuRef}>
               <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-xl border border-[#E1EAF4] bg-white text-[#7186A5] hover:text-[#102A56] transition-colors shadow-2xs"
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] text-white flex items-center justify-center cursor-pointer"
                 title="Tools & Export"
+                aria-label="Tools and Export"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
               {mobileMenuOpen && (
-                <div className="absolute right-0 top-10 w-52 rounded-2xl bg-white border border-[#E1EAF4] shadow-2xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 top-10 w-52 rounded-2xl bg-white border border-[#E1EAF4] shadow-2xl py-1.5 z-40 text-[#102A56] animate-in fade-in zoom-in-95 duration-150">
                   <button
+                    type="button"
                     onClick={() => {
                       onRefresh();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold hover:bg-[#F5F8FC] cursor-pointer"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 text-[#0F8B83] ${isRefreshing ? "animate-spin" : ""}`} />
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 text-[#0F8B83] ${isRefreshing ? "animate-spin" : ""}`}
+                    />
                     <span>Sync / Refresh Data</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       onOpenImportModal();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold hover:bg-[#F5F8FC] cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5 text-sky-600" />
                     <span>Import CSV</span>
                   </button>
-                  <div className="h-px bg-[#E1EAF4] my-1" />
+                  <div className="h-px bg-[#EFF4FA] my-1" />
                   <button
+                    type="button"
                     onClick={() => {
                       onExportFiltered();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold hover:bg-[#F5F8FC] cursor-pointer"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-[#0F8B83]" />
                     <span>Export View ({filteredCount})</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       onExportAll();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC]"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold hover:bg-[#F5F8FC] cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Export All ({totalCount})</span>
@@ -172,164 +188,172 @@ export default function StudentHeader({
                 </div>
               )}
             </div>
-
-            {/* Primary Admit Button (Compact Mobile) */}
-            <button
-              onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#0F8B83] to-[#0B5A4B] text-white text-xs font-black shadow-sm shadow-[#0F8B83]/30 active:scale-95"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Admit</span>
-            </button>
           </div>
+        </div>
+
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-black tracking-tight text-white truncate">
+              Resident Management
+            </h1>
+            <p className="text-[11px] text-[#CBE7DF] truncate mt-0.5">
+              Profiles, room allocation, KYC & rent status
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAddModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#34D399] hover:bg-[#6EE7B7] text-[#04241E] text-xs font-extrabold shadow-lg shadow-black/25 shrink-0 cursor-pointer active:scale-95"
+          >
+            <UserPlus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>Admit</span>
+          </button>
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* 2. DESKTOP EXPANSIVE HEADER (hidden sm:flex)             */}
-      {/* ======================================================== */}
-      <div className="hidden sm:flex relative z-10 flex-col xl:flex-row xl:items-center xl:justify-between gap-4 sm:gap-6">
-        {/* Left: Title, Badges & Context */}
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#102A56]">
-              Resident Management
-            </h1>
-            
-            {/* Live Count Badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-[#E8F7F5] text-[#0F8B83] border border-[#0F8B83]/25 shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-[#0F8B83] animate-pulse" />
-              <span>{totalCount} Total Residents</span>
-            </div>
-
+      {/* 2. Desktop Hero Header (hidden sm:flex) */}
+      <div className="hidden sm:flex relative z-10 h-full p-6 lg:p-7 flex-col justify-between gap-5">
+        {/* Top Row: Live Status Pills & View Mode Switch */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#04241E]/65 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(52,211,153,0.35)] text-[11px] font-bold text-[#A7F3D0] tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+              {totalCount} {totalCount === 1 ? "Resident" : "Residents"}
+            </span>
             {filteredCount !== totalCount && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-[#7186A5] border border-[#E1EAF4] shadow-2xs">
-                <span>Showing {filteredCount} filtered</span>
-              </div>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-white/12 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] text-[11px] font-semibold text-white tabular-nums">
+                Showing {filteredCount} filtered
+              </span>
             )}
           </div>
 
-          <p className="text-xs sm:text-sm text-[#7186A5] max-w-2xl font-medium">
-            Centralized resident dossiers, digital KYC verification, room allocations & real-time rent collection tracker for 2026.
-          </p>
-        </div>
-
-        {/* Right: View Switcher & Action Cluster */}
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          
-          {/* View Mode Toggle (Table vs Bento Grid) */}
           {onViewModeChange && (
-            <div className="inline-flex items-center p-1 rounded-2xl bg-white border border-[#E1EAF4] shadow-2xs">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#04241E]/65 backdrop-blur-md shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]">
               <button
+                type="button"
                 onClick={() => onViewModeChange("table")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   viewMode === "table"
-                    ? "bg-[#102A56] text-white shadow-xs"
-                    : "text-[#7186A5] hover:text-[#102A56]"
+                    ? "bg-[#34D399] text-[#04241E] shadow-xs"
+                    : "text-[#CBE7DF] hover:text-white"
                 }`}
-                title="Data Table View"
+                title="Table View"
               >
                 <TableIcon className="w-3.5 h-3.5" />
                 <span>Table</span>
               </button>
-
               <button
+                type="button"
                 onClick={() => onViewModeChange("grid")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   viewMode === "grid"
-                    ? "bg-[#102A56] text-white shadow-xs"
-                    : "text-[#7186A5] hover:text-[#102A56]"
+                    ? "bg-[#34D399] text-[#04241E] shadow-xs"
+                    : "text-[#CBE7DF] hover:text-white"
                 }`}
-                title="Bento Grid View"
+                title="Card Grid View"
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
                 <span>Grid</span>
               </button>
             </div>
           )}
+        </div>
 
-          {/* Secondary Action Toolbar: Refresh, Import, Export */}
-          <div className="flex items-center gap-2">
-            {/* Refresh Button */}
+        {/* Bottom Row: Title & Subtitle + Action Buttons */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl lg:text-3xl font-black tracking-tight text-white leading-tight">
+              Resident Management
+            </h1>
+            <p className="text-xs sm:text-sm text-[#CBE7DF] mt-1 max-w-xl font-medium">
+              Manage resident profiles, KYC verification, room allocations, and rent tracking in one clean view.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
+              type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="p-2.5 rounded-2xl border border-[#E1EAF4] bg-white text-[#7186A5] hover:text-[#0F8B83] hover:border-[#0F8B83]/40 hover:bg-[#F5F8FC] transition-all shadow-2xs disabled:opacity-50 shrink-0 cursor-pointer"
-              title="Synchronize records"
+              className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] text-white flex items-center justify-center transition-all disabled:opacity-50 cursor-pointer"
+              title="Refresh records"
               aria-label="Refresh"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-[#0F8B83]" : ""}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-[#34D399]" : ""}`} />
             </button>
 
-            {/* Import Button */}
             <button
+              type="button"
               onClick={onOpenImportModal}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl border border-[#E1EAF4] bg-white text-xs sm:text-sm font-bold text-[#102A56] hover:bg-[#F5F8FC] hover:border-[#0F8B83]/30 shadow-2xs transition-all duration-200 active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] text-xs font-bold text-white transition-all cursor-pointer"
             >
-              <Upload className="w-4 h-4 text-[#0F8B83]" />
+              <Upload className="w-3.5 h-3.5 text-[#34D399]" />
               <span>Import</span>
             </button>
 
-            {/* Export Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button
-                onClick={() => setExportDropdownOpen(!exportDropdownOpen)}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl border border-[#E1EAF4] bg-white text-xs sm:text-sm font-bold text-[#102A56] hover:bg-[#F5F8FC] hover:border-[#0F8B83]/30 shadow-2xs transition-all duration-200 active:scale-95 cursor-pointer"
+                type="button"
+                onClick={() => setExportDropdownOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-xs shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] text-xs font-bold text-white transition-all cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#0F8B83]" />
+                <Download className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>Export</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#7186A5]" />
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#A7F3D0] transition-transform ${
+                    exportDropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
 
               {exportDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#E1EAF4] shadow-2xl py-2 z-40 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-[#7186A5]">
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-[#E1EAF4] shadow-[0_18px_45px_rgba(4,36,30,0.18)] py-2 z-40 text-[#102A56] animate-in fade-in zoom-in-95 duration-150">
+                  <div className="px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#7186A5]">
                     Export Data (CSV)
                   </div>
                   <button
+                    type="button"
                     onClick={() => {
                       onExportFiltered();
                       setExportDropdownOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] transition-colors text-left"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold hover:bg-[#E8F7F5] transition-colors text-left cursor-pointer"
                   >
-                    <FileSpreadsheet className="w-4 h-4 text-[#0F8B83]" />
+                    <FileSpreadsheet className="w-4 h-4 text-[#0F8B83] shrink-0" />
                     <div>
-                      <div className="font-bold">Current Filtered View ({filteredCount})</div>
-                      <div className="text-[10px] text-[#7186A5]">Export current active view</div>
+                      <div className="font-bold">Filtered View ({filteredCount})</div>
+                      <div className="text-[10px] text-[#7186A5]">Active search & filter rows</div>
                     </div>
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       onExportAll();
                       setExportDropdownOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#102A56] hover:bg-[#F5F8FC] transition-colors text-left"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold hover:bg-[#E8F7F5] transition-colors text-left cursor-pointer"
                   >
-                    <Download className="w-4 h-4 text-[#16A34A]" />
+                    <Download className="w-4 h-4 text-emerald-600 shrink-0" />
                     <div>
-                      <div className="font-bold">All Master Records ({totalCount})</div>
-                      <div className="text-[10px] text-[#7186A5]">Complete database export</div>
+                      <div className="font-bold">All Residents ({totalCount})</div>
+                      <div className="text-[10px] text-[#7186A5]">Complete CSV export</div>
                     </div>
                   </button>
                 </div>
               )}
             </div>
-          </div>
 
-          {/* Primary CTA: Admit Student */}
-          <button
-            onClick={onOpenAddModal}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0F8B83] to-[#0B5A4B] hover:from-[#08756E] hover:to-[#052E26] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-[#0F8B83]/30 hover:shadow-lg hover:shadow-[#0F8B83]/40 transition-all duration-200 active:scale-95 group cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" />
-            <span>Admit Resident</span>
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-mono font-normal">
-              +
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="inline-flex items-center gap-2 h-10 px-4 sm:px-5 rounded-xl bg-[#34D399] hover:bg-[#6EE7B7] text-[#04241E] text-xs sm:text-sm font-extrabold shadow-lg shadow-black/25 transition-all active:scale-[0.98] cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4 stroke-[2.5]" />
+              <span>Admit Resident</span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

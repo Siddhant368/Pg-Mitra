@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Users, SearchX, RotateCcw, UserPlus, Sparkles, FilterX } from "lucide-react";
+import Image from "next/image";
+import { FilterX, RotateCcw, UserPlus } from "lucide-react";
 
 interface StudentEmptyStateProps {
   searchQuery: string;
@@ -18,49 +19,66 @@ export default function StudentEmptyState({
 }: StudentEmptyStateProps) {
   const isSearchEmpty = Boolean(searchQuery || hasActiveFilters);
 
+  if (isSearchEmpty) {
+    return (
+      <div className="bg-white rounded-3xl border border-[#E1EAF4] p-8 sm:p-12 text-center shadow-[0_2px_12px_rgba(16,42,86,0.04)] flex flex-col items-center justify-center max-w-lg mx-auto my-4 space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-[#E8F7F5] ring-1 ring-[#0F8B83]/25 text-[#0F8B83] flex items-center justify-center">
+          <FilterX className="w-7 h-7" />
+        </div>
+        <div className="space-y-1.5">
+          <h3 className="text-lg font-extrabold text-[#102A56] tracking-tight">
+            No matching residents found
+          </h3>
+          <p className="text-xs sm:text-sm text-[#7186A5] leading-relaxed max-w-sm mx-auto">
+            No residents match your current search or filters. Clear active filters to see all records.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onResetFilters}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#063A32] to-[#0F8B83] hover:from-[#04241E] hover:to-[#08756E] text-white text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 cursor-pointer min-h-[42px]"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>Reset All Filters</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="relative overflow-hidden bg-gradient-to-b from-white to-[#F8FBFC] rounded-3xl border border-[#E1EAF4] p-8 sm:p-14 text-center shadow-sm flex flex-col items-center justify-center max-w-xl mx-auto my-6 space-y-5">
-      {/* Ambient background blob */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-gradient-to-tr from-[#0F8B83]/10 to-[#34D399]/5 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Modern Icon Ring */}
-      <div className="relative z-10 w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-[#E8F7F5] to-white border border-[#0F8B83]/30 text-[#0F8B83] flex items-center justify-center shadow-lg shadow-[#0F8B83]/10">
-        {isSearchEmpty ? (
-          <FilterX className="w-8 h-8 sm:w-10 sm:h-10 text-[#0F8B83]" />
-        ) : (
-          <Users className="w-8 h-8 sm:w-10 sm:h-10 text-[#0F8B83]" />
-        )}
+    <div className="bg-white rounded-3xl border border-[#E1EAF4] shadow-[0_4px_20px_rgba(16,42,86,0.05)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div className="lg:col-span-5 relative min-h-[210px] sm:min-h-[250px]">
+        <Image
+          src="/images/room-single.jpg"
+          alt="Sunlit PG student room"
+          fill
+          sizes="(max-width: 1024px) 100vw, 42vw"
+          className="object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#04241E]/75 via-[#04241E]/25 to-transparent"
+        />
       </div>
 
-      <div className="relative z-10 space-y-2">
-        <h3 className="text-lg sm:text-xl font-black text-[#102A56] tracking-tight">
-          {isSearchEmpty ? "No Matching Residents Found" : "No Residents Registered Yet"}
+      <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+        <h3 className="text-xl sm:text-2xl font-extrabold text-[#102A56] tracking-tight">
+          No residents registered yet
         </h3>
-        <p className="text-xs sm:text-sm text-[#7186A5] leading-relaxed max-w-md mx-auto font-medium">
-          {isSearchEmpty
-            ? `We couldn't find any residents matching your active search query or filter parameters. Try clearing applied filters or refining your search.`
-            : "Get started by admitting your first resident or importing batch student records via CSV."}
+        <p className="text-xs sm:text-sm text-[#7186A5] mt-2 max-w-lg leading-relaxed">
+          Admit your first resident to start tracking room assignments, KYC documents, monthly
+          rent status, and payment history from one dashboard.
         </p>
-      </div>
-
-      <div className="relative z-10 flex items-center gap-3 pt-2">
-        {isSearchEmpty ? (
+        <div className="mt-6">
           <button
-            onClick={onResetFilters}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#0F8B83] to-[#0B5A4B] hover:from-[#08756E] hover:to-[#052E26] text-white text-xs sm:text-sm font-black shadow-md shadow-[#0F8B83]/20 transition-all active:scale-95 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Reset All Active Filters</span>
-          </button>
-        ) : (
-          <button
+            type="button"
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#0F8B83] to-[#0B5A4B] hover:from-[#08756E] hover:to-[#052E26] text-white text-xs sm:text-sm font-black shadow-md shadow-[#0F8B83]/20 transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#063A32] to-[#0F8B83] hover:from-[#04241E] hover:to-[#08756E] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#0F8B83]/20 transition-all active:scale-95 cursor-pointer min-h-[44px]"
           >
             <UserPlus className="w-4 h-4" />
             <span>Admit First Resident</span>
           </button>
-        )}
+        </div>
       </div>
     </div>
   );
