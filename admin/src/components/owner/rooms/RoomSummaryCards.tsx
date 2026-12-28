@@ -15,75 +15,87 @@ export default function RoomSummaryCards({
   occupiedBeds,
   availableBeds,
 }: RoomSummaryCardsProps) {
+  const occupancyPct =
+    totalBeds > 0 ? Math.min(100, Math.round((occupiedBeds / totalBeds) * 100)) : 0;
+
   const cards = [
     {
       label: "Total Rooms",
       value: totalRooms,
-      supportingText: "Configured rooms",
+      supportingText: "Configured in property",
       icon: DoorClosed,
-      accentColor: "teal",
-      bg: "bg-[#E8F7F5]",
-      text: "text-[#0F8B83]",
-      border: "border-[#0F8B83]/20",
+      accentBar: "from-[#0F8B83] via-[#34D399] to-[#0F8B83]/20",
+      iconWrap: "bg-[#E8F7F5] text-[#0F8B83] ring-1 ring-[#0F8B83]/20",
     },
     {
       label: "Total Beds",
       value: totalBeds,
-      supportingText: "Full capacity",
+      supportingText: "Full bed capacity",
       icon: BedDouble,
-      accentColor: "blue",
-      bg: "bg-sky-50",
-      text: "text-sky-600",
-      border: "border-sky-100",
+      accentBar: "from-sky-500 via-cyan-400 to-sky-500/20",
+      iconWrap: "bg-sky-50 text-sky-600 ring-1 ring-sky-200/70",
     },
     {
       label: "Occupied Beds",
       value: occupiedBeds,
-      supportingText: occupiedBeds > 0 ? `${Math.round((occupiedBeds / (totalBeds || 1)) * 100)}% occupied` : "0% occupied",
+      supportingText: `${occupancyPct}% occupancy rate`,
       icon: Users,
-      accentColor: "amber",
-      bg: "bg-amber-50",
-      text: "text-amber-600",
-      border: "border-amber-100",
+      accentBar: "from-amber-500 via-orange-400 to-amber-500/20",
+      iconWrap: "bg-amber-50 text-amber-600 ring-1 ring-amber-200/70",
+      progress: occupancyPct,
     },
     {
       label: "Available Beds",
       value: availableBeds,
-      supportingText: "Ready for tenants",
+      supportingText: "Ready to assign",
       icon: CheckCircle2,
-      accentColor: "teal",
-      bg: "bg-emerald-50",
-      text: "text-emerald-600",
-      border: "border-emerald-100",
+      accentBar: "from-emerald-500 via-[#34D399] to-emerald-500/20",
+      iconWrap: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {cards.map((c) => {
         const Icon = c.icon;
         return (
           <div
             key={c.label}
-            className="bg-white p-3.5 sm:p-5 rounded-2xl border border-[#E1EAF4] shadow-xs flex flex-col justify-between"
+            className="group relative bg-white rounded-2xl border border-[#E1EAF4] shadow-[0_2px_10px_rgba(16,42,86,0.04)] hover:shadow-[0_10px_24px_rgba(15,139,131,0.10)] hover:border-[#0F8B83]/30 transition-all duration-200 overflow-hidden p-4 sm:p-5 flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between gap-2 mb-2 sm:mb-3">
-              <span className="text-[11px] sm:text-xs font-semibold text-[#7186A5] truncate">
+            {/* Top Gradient Accent Hairline */}
+            <div
+              aria-hidden="true"
+              className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${c.accentBar}`}
+            />
+
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.06em] text-[#7186A5] truncate pt-0.5">
                 {c.label}
               </span>
               <div
-                className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${c.bg} ${c.text} border ${c.border}`}
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${c.iconWrap}`}
               >
-                <Icon className="w-4 h-4 stroke-[2]" />
+                <Icon className="w-4 h-4 stroke-[2.2]" />
               </div>
             </div>
+
             <div>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-black text-[#102A56] tracking-tight">
+              <p className="text-2xl sm:text-3xl font-black text-[#102A56] tracking-tight tabular-nums leading-none">
                 {c.value}
               </p>
-              <p className="text-[10px] sm:text-[11px] text-[#7186A5] mt-0.5 font-medium truncate">
+              <p className="text-[11px] text-[#7186A5] mt-1.5 font-medium truncate">
                 {c.supportingText}
               </p>
+
+              {typeof c.progress === "number" && (
+                <div className="mt-2.5 h-1.5 w-full rounded-full bg-amber-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-500"
+                    style={{ width: `${c.progress}%` }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         );
