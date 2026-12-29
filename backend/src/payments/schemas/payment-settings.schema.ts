@@ -31,14 +31,35 @@ export class PaymentSettings {
   })
   pgId: Types.ObjectId;
 
+  @Prop({ required: true, min: 0, default: 8500 })
+  defaultMonthlyRent: number;
+
   @Prop({ required: true, min: 1, max: 28, default: 5 })
   defaultDueDay: number;
+
+  @Prop({ required: true, min: 0, max: 30, default: 3 })
+  gracePeriodDays: number;
 
   @Prop({ required: true, trim: true, uppercase: true, default: 'INR' })
   currency: string;
 
-  @Prop({ required: true, trim: true, uppercase: true, maxlength: 20, default: 'PGM-BILL' })
+  @Prop({
+    required: true,
+    trim: true,
+    uppercase: true,
+    maxlength: 20,
+    default: 'PGM-BILL',
+  })
   invoicePrefix: string;
+
+  @Prop({ required: true, default: true })
+  enableOnlinePayments: boolean;
+
+  @Prop({ required: true, default: true })
+  enableCashPayments: boolean;
+
+  @Prop({ required: true, default: true })
+  enableUpiPayments: boolean;
 
   @Prop({ required: true, default: false })
   enableAutomaticBillGeneration: boolean;

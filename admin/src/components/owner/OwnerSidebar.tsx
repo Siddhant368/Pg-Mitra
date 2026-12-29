@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import Logo from "@/components/Logo";
 
 interface UserProfile {
   name: string;
@@ -399,9 +400,11 @@ export default function OwnerSidebar({
           onClick={isDrawer ? handleCloseMobile : undefined}
           className="flex items-center gap-3 min-w-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#34D399]/60 rounded-xl"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0F8B83] to-[#34D399] flex items-center justify-center text-[#04241E] shrink-0 shadow-lg shadow-black/25 transition-transform duration-200 group-hover:scale-105">
-            <Building2 className="w-4.5 h-4.5 stroke-[2.2]" />
-          </div>
+          <Logo
+            showText={false}
+            badgeClassName="w-9 h-9 bg-[#EAF4F3] rounded-xl shadow-lg shadow-black/25 transition-transform duration-200 group-hover:scale-105"
+            iconClassName="w-5 h-5 text-[#0F8B83]"
+          />
           <div
             className={`flex flex-col whitespace-nowrap transition-opacity duration-200 ${
               expanded ? "opacity-100 delay-75" : "opacity-0 pointer-events-none"

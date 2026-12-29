@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { 
   Building2, 
   Plus, 
@@ -53,9 +54,9 @@ const typeBadgeStyles: Record<string, { bg: string; text: string; border: string
 
 export default function PropertyOverview({ pgs }: PropertyOverviewProps) {
   return (
-    <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#E1EAF4] shadow-xs p-4 sm:p-6 lg:p-7 transition-all">
+    <div className="bg-white rounded-3xl border border-[#E1EAF4] shadow-[0_4px_20px_rgba(16,42,86,0.04)] p-5 sm:p-6 lg:p-7 transition-all">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 mb-5 pb-4 border-b border-[#E1EAF4]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 mb-5 pb-4 border-b border-[#EFF4FA]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#0F8B83] to-[#08756E] text-white flex items-center justify-center shadow-xs shrink-0">
             <Building2 className="w-5 h-5 stroke-[2]" />
@@ -95,7 +96,7 @@ export default function PropertyOverview({ pgs }: PropertyOverviewProps) {
 
       {/* Grid of properties */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {pgs.slice(0, 3).map((pg) => {
+        {pgs.slice(0, 3).map((pg, idx) => {
           const pgId = pg._id || pg.id;
           const totalRooms = Number(pg.totalRooms) || 0;
           const totalBeds = Number(pg.totalBeds) || 0;
@@ -108,29 +109,39 @@ export default function PropertyOverview({ pgs }: PropertyOverviewProps) {
             label: pg.type || "Property",
           };
 
-          const initials = pg.name
-            ? pg.name
-                .split(" ")
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((w) => w[0].toUpperCase())
-                .join("")
-            : "PG";
+          const cardImages = [
+            "/images/pg-exterior-1.jpg",
+            "/images/pg-exterior-2.jpg",
+            "/images/pgs-hero.jpg",
+          ];
+          const pgTypeNorm = (pg.type || "").toUpperCase();
+          const thumbSrc =
+            pgTypeNorm === "GIRLS"
+              ? "/images/pg-exterior-2.jpg"
+              : pgTypeNorm === "COLIVING" || pgTypeNorm === "COED"
+              ? "/images/pgs-hero.jpg"
+              : cardImages[idx % cardImages.length];
 
           return (
             <div
               key={pgId}
-              className="group relative bg-[#FAFCFE] hover:bg-white rounded-2xl border border-[#E1EAF4] hover:border-[#0F8B83]/40 p-4 sm:p-5 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between overflow-hidden"
+              className="group relative bg-gradient-to-b from-[#FAFCFE] to-white hover:to-[#F6FBFA] rounded-2xl border border-[#E1EAF4] hover:border-[#0F8B83]/40 p-4 sm:p-5 shadow-[0_2px_10px_rgba(16,42,86,0.03)] hover:shadow-[0_12px_26px_rgba(6,58,50,0.10)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between overflow-hidden"
             >
-              {/* Subtle top hover gradient accent */}
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#0F8B83] via-[#34D399] to-[#08756E] opacity-0 group-hover:opacity-100 transition-opacity" />
+              {/* Top Gradient Hairline Accent */}
+              <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#0F8B83] via-[#34D399] to-[#08756E] opacity-70 group-hover:opacity-100 transition-opacity" />
 
               <div>
-                {/* Header Row: Initials Badge, Name, Location & Type Pill */}
+                {/* Header Row: Exterior Thumbnail, Name, Location & Type Pill */}
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F8B83] via-[#08756E] to-[#052E26] text-white font-black text-xs sm:text-sm tracking-wide flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                      {initials}
+                    <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 ring-1 ring-[#0F8B83]/20 shadow-xs bg-[#063A32]">
+                      <Image
+                        src={thumbSrc}
+                        alt={pg.name}
+                        fill
+                        sizes="48px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-110"
+                      />
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-extrabold text-sm sm:text-base text-[#102A56] group-hover:text-[#0F8B83] transition-colors truncate leading-tight">

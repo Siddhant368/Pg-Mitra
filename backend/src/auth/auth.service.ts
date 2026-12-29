@@ -1,17 +1,41 @@
-import { Injectable, ConflictException, UnauthorizedException, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  UnauthorizedException,
+  BadRequestException,
+  Optional,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
-import { Response } from 'express';
+import type { Request, Response } from 'express';
 import { UsersService } from '../users/users.service.js';
 import { SignupDto } from './dto/auth.dto.js';
 import { UserDocument, Role } from '../users/user.schema.js';
+import {
+  AuthSession,
+  AuthSessionDocument,
+} from '../settings/schemas/auth-session.schema.js';
+import {
+  LoginActivity,
+  LoginActivityDocument,
+  LoginActivityStatus,
+} from '../settings/schemas/login-activity.schema.js';
+import { parseClientInfo } from '../settings/utils/client-info.util.js';
 
 @Injectable()
 export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
+    @Optional()
+    @InjectModel(AuthSession.name)
+    private sessionModel?: Model<AuthSessionDocument>,
+    @Optional()
+    @InjectModel(LoginActivity.name)
+    private loginActivityModel?: Model<LoginActivityDocument>,
   ) {}
 
   async getUserById(id: string) {
@@ -28,25 +52,102 @@ export class AuthService {
       ...dto,
       password: hashedPassword,
       role: Role.OWNER, // Always OWNER
+      tokenVersion: 0,
     });
   }
 
-  async login(email: string, pass: string): Promise<UserDocument> {
+  async login(
+    email: string,
+    pass: string,
+    req?: Request,
+  ): Promise<UserDocument> {
     const user = await this.usersService.findByEmail(email);
     if (!user || !user.isActive || !user.password) {
       throw new UnauthorizedException('Invalid email or password');
     }
     const isMatch = await bcrypt.compare(pass, user.password);
     if (!isMatch) {
+      await this.recordActivity(
+        user._id as Types.ObjectId,
+        LoginActivityStatus.FAILED,
+        req,
+      );
       throw new UnauthorizedException('Invalid email or password');
     }
+    await this.recordActivity(
+      user._id as Types.ObjectId,
+      LoginActivityStatus.SUCCESS,
+      req,
+    );
     return user;
   }
 
-  async generateTokenCookie(user: UserDocument, res: Response) {
-    const payload = { sub: user._id.toString(), role: user.role };
+  async recordActivity(
+    userId: Types.ObjectId | string,
+    status: LoginActivityStatus,
+    req?: Request,
+  ) {
+    if (!this.loginActivityModel) return;
+    try {
+      const client = parseClientInfo(
+        req?.headers?.['user-agent'] as string | undefined,
+        (req?.headers?.['x-forwarded-for'] as string | undefined) || req?.ip,
+      );
+      await this.loginActivityModel.create({
+        userId: new Types.ObjectId(userId),
+        device: client.device,
+        browser: client.browser,
+        ip: client.ip,
+        location: client.location,
+        status,
+      });
+    } catch {
+      // Security telemetry must never block login
+    }
+  }
+
+  async generateTokenCookie(
+    user: UserDocument,
+    res: Response,
+    req?: Request,
+    reuseSessionId?: string,
+  ) {
+    let sessionId = reuseSessionId;
+
+    if (!sessionId) {
+      sessionId = crypto.randomBytes(16).toString('hex');
+      if (this.sessionModel) {
+        try {
+          const client = parseClientInfo(
+            req?.headers?.['user-agent'] as string | undefined,
+            (req?.headers?.['x-forwarded-for'] as string | undefined) ||
+              req?.ip,
+          );
+          await this.sessionModel.create({
+            userId: new Types.ObjectId(user._id.toString()),
+            sessionId,
+            device: client.device,
+            deviceType: client.deviceType,
+            browser: client.browser,
+            ip: client.ip,
+            location: client.location,
+            lastActiveAt: new Date(),
+            isRevoked: false,
+          });
+        } catch {
+          // Do not fail auth flow if session telemetry write fails
+        }
+      }
+    }
+
+    const payload = {
+      sub: user._id.toString(),
+      role: user.role,
+      tv: user.tokenVersion ?? 0,
+      sid: sessionId,
+    };
     const token = this.jwtService.sign(payload);
-    
+
     const isProduction =
       process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
 
@@ -68,6 +169,7 @@ export class AuthService {
     delete userJson.password;
     delete userJson.passwordResetTokenHash;
     delete userJson.passwordResetExpires;
+    delete userJson.tokenVersion;
 
     return {
       ...userJson,
@@ -86,18 +188,23 @@ export class AuthService {
       throw new BadRequestException('Incorrect current password');
     }
     const hashedPassword = await bcrypt.hash(newPass, 10);
-    await this.usersService.update(userId, { password: hashedPassword });
+    await this.usersService.update(userId, {
+      password: hashedPassword,
+      tokenVersion: (user.tokenVersion ?? 0) + 1,
+    });
   }
 
   async forgotPassword(email: string) {
     const user = await this.usersService.findByEmail(email);
     if (!user || !user.isActive) {
-      // Return success anyway to avoid email enumeration
       return;
     }
 
     const resetToken = crypto.randomBytes(32).toString('hex');
-    const tokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(resetToken)
+      .digest('hex');
     const expires = new Date(Date.now() + 30 * 60 * 1000); // 30 mins
 
     await this.usersService.update(user._id.toString(), {
@@ -111,7 +218,7 @@ export class AuthService {
   async resetPassword(token: string, newPass: string) {
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     const user = await this.usersService.findByResetToken(tokenHash);
-    
+
     if (!user) {
       throw new BadRequestException('Token is invalid or has expired');
     }
@@ -121,6 +228,7 @@ export class AuthService {
       password: hashedPassword,
       passwordResetTokenHash: undefined,
       passwordResetExpires: undefined,
+      tokenVersion: (user.tokenVersion ?? 0) + 1,
     });
   }
 }

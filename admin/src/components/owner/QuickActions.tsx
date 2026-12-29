@@ -74,19 +74,20 @@ const actions: QuickActionItem[] = [
 
 export default function QuickActions() {
   return (
-    <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#E1EAF4] shadow-xs p-3 sm:p-5 flex flex-col justify-between">
+    <div className="bg-white rounded-3xl border border-[#E1EAF4] shadow-[0_4px_20px_rgba(16,42,86,0.04)] p-4 sm:p-6 flex flex-col justify-between h-full">
       <div>
         {/* Compact Section Header */}
-        <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#F0F4FA]">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-[#E8F7F5] border border-[#0F8B83]/20 flex items-center justify-center text-[#0F8B83]">
-              <Zap className="w-3.5 h-3.5" />
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#EFF4FA]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#E8F7F5] ring-1 ring-[#0F8B83]/20 flex items-center justify-center text-[#0F8B83]">
+              <Zap className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-xs sm:text-sm text-[#102A56]">Quick Actions</h3>
+              <h3 className="font-extrabold text-sm sm:text-base text-[#102A56] leading-tight">Quick Actions</h3>
+              <p className="text-[11px] text-[#7186A5] hidden sm:block">Common management shortcuts</p>
             </div>
           </div>
-          <span className="text-[10px] text-[#7186A5] font-medium hidden sm:inline">Shortcuts</span>
+          <span className="text-[10px] text-[#7186A5] font-semibold hidden sm:inline">Shortcuts</span>
         </div>
 
         {/* MOBILE (< md): Ultra-Compact 4-Column App-Style Grid (Saves 60% Vertical Space) */}

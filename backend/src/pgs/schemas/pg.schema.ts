@@ -9,6 +9,19 @@ export enum PgType {
   COLIVING = 'COLIVING',
 }
 
+export interface PgRule {
+  id: string;
+  text: string;
+  mandatory: boolean;
+}
+
+export interface PgImage {
+  id: string;
+  url: string;
+  label: string;
+  isCover?: boolean;
+}
+
 @Schema({
   timestamps: true,
   toJSON: {
@@ -30,6 +43,12 @@ export class Pg {
   @Prop({ trim: true })
   description: string;
 
+  @Prop({ trim: true, lowercase: true })
+  email?: string;
+
+  @Prop({ trim: true })
+  logoUrl?: string;
+
   @Prop({ required: true, trim: true })
   address: string;
 
@@ -48,6 +67,9 @@ export class Pg {
   @Prop({ type: String, required: true, enum: Object.values(PgType) })
   type: PgType;
 
+  @Prop({ min: 1, default: 1 })
+  totalFloors?: number;
+
   @Prop({ required: true, min: 0 })
   totalRooms: number;
 
@@ -59,6 +81,42 @@ export class Pg {
 
   @Prop({ type: [String], default: [] })
   amenities: string[];
+
+  @Prop({ trim: true, default: '10:00' })
+  checkInTime?: string;
+
+  @Prop({ trim: true, default: '11:00' })
+  checkOutTime?: string;
+
+  @Prop({
+    type: [
+      {
+        _id: false,
+        id: { type: String, required: true },
+        text: { type: String, required: true, trim: true },
+        mandatory: { type: Boolean, default: true },
+      },
+    ],
+    default: [],
+  })
+  rules?: PgRule[];
+
+  @Prop({
+    type: [
+      {
+        _id: false,
+        id: { type: String, required: true },
+        url: { type: String, required: true, trim: true },
+        label: { type: String, required: true, trim: true },
+        isCover: { type: Boolean, default: false },
+      },
+    ],
+    default: [],
+  })
+  images?: PgImage[];
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  updatedBy?: Types.ObjectId;
 }
 
 export const PgSchema = SchemaFactory.createForClass(Pg);

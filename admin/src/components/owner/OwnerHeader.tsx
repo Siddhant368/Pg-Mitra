@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import Logo from "@/components/Logo";
 import {
   BedDouble,
   Bell,
@@ -301,10 +302,12 @@ export default function OwnerHeader({
               </button>
             )}
 
-            <Link href="/owner/dashboard" className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0F8B83] to-[#34D399] flex items-center justify-center text-[#04241E] shadow-md shadow-black/25 shrink-0">
-                <Building2 className="w-4 h-4 stroke-[2.3]" />
-              </div>
+            <Link href="/owner/dashboard" className="flex items-center gap-2 min-w-0 group">
+              <Logo
+                showText={false}
+                badgeClassName="w-8 h-8 bg-[#EAF4F3] rounded-xl shadow-md shadow-black/25"
+                iconClassName="w-4 h-4 text-[#0F8B83]"
+              />
               <div className="flex flex-col min-w-0">
                 <span className="text-[15px] font-extrabold tracking-tight text-white leading-none">
                   PG<span className="text-[#34D399]">Mitra</span>

@@ -1,9 +1,26 @@
-import { Controller, Post, Body, Get, Patch, UseGuards, Res, Req, HttpCode, HttpStatus, UnauthorizedException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Patch,
+  UseGuards,
+  Res,
+  Req,
+  HttpCode,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import { SignupDto, LoginDto, ChangePasswordDto, ForgotPasswordDto, ResetPasswordDto } from './dto/auth.dto.js';
+import {
+  SignupDto,
+  LoginDto,
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/auth.dto.js';
 import { JwtAuthGuard } from '../common/jwt-auth.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
-import type { UserDocument } from '../users/user.schema.js';
 import type { Response, Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 
@@ -13,17 +30,29 @@ export class AuthController {
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('signup')
-  async signup(@Body() signupDto: SignupDto, @Res({ passthrough: true }) res: Response) {
+  async signup(
+    @Body() signupDto: SignupDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.authService.signup(signupDto);
-    return this.authService.generateTokenCookie(user, res);
+    return this.authService.generateTokenCookie(user, res, req);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const user = await this.authService.login(loginDto.email, loginDto.password);
-    return this.authService.generateTokenCookie(user, res);
+  async login(
+    @Body() loginDto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const user = await this.authService.login(
+      loginDto.email,
+      loginDto.password,
+      req,
+    );
+    return this.authService.generateTokenCookie(user, res, req);
   }
 
   @Post('logout')
@@ -54,8 +83,16 @@ export class AuthController {
 
   @Patch('change-password')
   @UseGuards(JwtAuthGuard)
-  async changePassword(@CurrentUser() user: UserDocument, @Body() dto: ChangePasswordDto) {
-    await this.authService.changePassword(user._id.toString(), dto.currentPassword, dto.newPassword);
+  async changePassword(
+    @CurrentUser() user: any,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    const uid = user.userId || user._id?.toString();
+    await this.authService.changePassword(
+      uid,
+      dto.currentPassword,
+      dto.newPassword,
+    );
     return { message: 'Password changed successfully' };
   }
 

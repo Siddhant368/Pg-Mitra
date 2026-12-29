@@ -1,6 +1,6 @@
 export const instant = false;
-import ComingSoon from '@/components/owner/ComingSoon';
+import SettingsClient from "@/components/owner/settings/SettingsClient";
 
-export default function Page() {
-  return <ComingSoon title="Settings" />;
+export default function SettingsPage() {
+  return <SettingsClient />;
 }

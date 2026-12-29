@@ -74,56 +74,54 @@ export default function DashboardClient({ initialPgs }: DashboardClientProps = {
   const [activeTab, setActiveTab] = useState<"dashboard" | "overview">("dashboard");
   const [profile, setProfile] = useState<OwnerProfile | null>(null);
 
-  // Restore cached dashboard data immediately for 0ms transition
-  const [pgs, setPgs] = useState<PgItem[]>(() => {
-    if (initialPgs && Array.isArray(initialPgs) && initialPgs.length > 0) return initialPgs;
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem("cached_owner_pgs");
-        if (cached) return JSON.parse(cached);
-      } catch {}
-    }
-    return [];
-  });
+  // Initialize identically on server and client to avoid hydration mismatches.
+  const [pgs, setPgs] = useState<PgItem[]>(() =>
+    initialPgs && Array.isArray(initialPgs) ? initialPgs : []
+  );
 
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (initialPgs && Array.isArray(initialPgs) && initialPgs.length > 0) return false;
-    if (typeof window !== "undefined") {
-      try {
-        if (sessionStorage.getItem("cached_owner_pgs")) return false;
-      } catch {}
-    }
-    return true;
-  });
+  const [loading, setLoading] = useState<boolean>(
+    !(initialPgs && Array.isArray(initialPgs) && initialPgs.length > 0)
+  );
 
   const [error, setError] = useState("");
   const [showGuideModal, setShowGuideModal] = useState(false);
 
-  const [activeStudentsCount, setActiveStudentsCount] = useState<number>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem("cached_active_students_count");
-        if (cached) return Number(cached) || 0;
-      } catch {}
-    }
-    return 0;
-  });
+  const [activeStudentsCount, setActiveStudentsCount] = useState<number>(0);
 
   useEffect(() => {
     let isMounted = true;
 
     const loadDashboardData = async () => {
+      let hasCached = false;
+
+      // Seed cached values strictly on client after hydration
       try {
-        // Only show full skeleton if we have zero cached items
-        if (pgs.length === 0) {
+        const cachedPgsRaw = sessionStorage.getItem("cached_owner_pgs");
+        const cachedStudentsRaw = sessionStorage.getItem("cached_active_students_count");
+        if (cachedPgsRaw) {
+          const parsed = JSON.parse(cachedPgsRaw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            hasCached = true;
+            if (isMounted) {
+              setPgs(parsed);
+              setLoading(false);
+            }
+          }
+        }
+        if (cachedStudentsRaw && isMounted) {
+          setActiveStudentsCount(Number(cachedStudentsRaw) || 0);
+        }
+      } catch {}
+
+      try {
+        if (!hasCached && isMounted) {
           setLoading(true);
         }
-        setError("");
+        if (isMounted) setError("");
 
-        // Parallel fetch for maximum speed
         const [pgsRes, statsRes] = await Promise.allSettled([
           fetchApi("/owner/pgs"),
-          fetchApi("/owner/students/stats")
+          fetchApi("/owner/students/stats"),
         ]);
 
         if (!isMounted) return;
@@ -133,19 +131,32 @@ export default function DashboardClient({ initialPgs }: DashboardClientProps = {
           try {
             sessionStorage.setItem("cached_owner_pgs", JSON.stringify(pgsRes.value));
           } catch {}
-        } else if (pgsRes.status === "rejected" && pgs.length === 0) {
-          setError(pgsRes.reason instanceof Error ? pgsRes.reason.message : "Failed to load owner dashboard");
+        } else if (pgsRes.status === "rejected" && !hasCached) {
+          setError(
+            pgsRes.reason instanceof Error
+              ? pgsRes.reason.message
+              : "Failed to load owner dashboard"
+          );
         }
 
-        if (statsRes.status === "fulfilled" && statsRes.value && typeof statsRes.value.activeStudents === "number") {
+        if (
+          statsRes.status === "fulfilled" &&
+          statsRes.value &&
+          typeof statsRes.value.activeStudents === "number"
+        ) {
           setActiveStudentsCount(statsRes.value.activeStudents);
           try {
-            sessionStorage.setItem("cached_active_students_count", String(statsRes.value.activeStudents));
+            sessionStorage.setItem(
+              "cached_active_students_count",
+              String(statsRes.value.activeStudents)
+            );
           } catch {}
         }
       } catch (err: unknown) {
-        if (isMounted && pgs.length === 0) {
-          setError(err instanceof Error ? err.message : "Failed to load owner dashboard");
+        if (isMounted && !hasCached) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load owner dashboard"
+          );
         }
       } finally {
         if (isMounted) {

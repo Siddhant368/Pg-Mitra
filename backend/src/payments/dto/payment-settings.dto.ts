@@ -15,10 +15,23 @@ import { LateFeeType } from '../schemas/payment-settings.schema.js';
 export class UpdatePaymentSettingsDto {
   @IsOptional()
   @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  defaultMonthlyRent?: number;
+
+  @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(28)
   defaultDueDay?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(30)
+  gracePeriodDays?: number;
 
   @IsOptional()
   @IsString()
@@ -29,6 +42,18 @@ export class UpdatePaymentSettingsDto {
   @IsString()
   @MaxLength(20)
   invoicePrefix?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  enableOnlinePayments?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  enableCashPayments?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  enableUpiPayments?: boolean;
 
   @IsOptional()
   @IsBoolean()

@@ -58,7 +58,7 @@ export default function RecentActivity({
   const hasActivities = activities.length > 0;
 
   return (
-    <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#E1EAF4] shadow-xs p-4 sm:p-6 flex flex-col justify-between h-full">
+    <div className="bg-white rounded-3xl border border-[#E1EAF4] shadow-[0_4px_20px_rgba(16,42,86,0.04)] p-4 sm:p-6 flex flex-col justify-between h-full">
       <div>
         {/* Section Header */}
         <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E1EAF4]">
