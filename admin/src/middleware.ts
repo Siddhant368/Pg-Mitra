@@ -1,31 +1,31 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+function redirectNoStore(url: string, request: NextRequest) {
+  const response = NextResponse.redirect(new URL(url, request.url));
+  response.headers.set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+  return response;
+}
+
 export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
   
   // 1. Instant root redirect (edge level - zero client JS or spinner overhead)
   if (pathname === '/') {
-    if (token) {
-      return NextResponse.redirect(new URL('/owner/dashboard', request.url));
-    }
-    return NextResponse.redirect(new URL('/login', request.url));
+    return redirectNoStore(token ? '/owner/dashboard' : '/login', request);
   }
 
   // 2. /owner root fallback to dashboard
   if (pathname === '/owner' || pathname === '/owner/') {
-    if (!token) {
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
-    return NextResponse.redirect(new URL('/owner/dashboard', request.url));
+    return redirectNoStore(token ? '/owner/dashboard' : '/login', request);
   }
 
   // 3. Protected routes: /owner/*
   const protectedRoutes = ['/owner'];
   if (protectedRoutes.some(r => pathname.startsWith(r))) {
     if (!token) {
-      return NextResponse.redirect(new URL('/login', request.url));
+      return redirectNoStore('/login', request);
     }
   }
 
@@ -33,7 +33,7 @@ export function middleware(request: NextRequest) {
   const authRoutes = ['/login', '/signup', '/forgot-password', '/reset-password'];
   if (authRoutes.some(r => pathname.startsWith(r))) {
     if (token) {
-      return NextResponse.redirect(new URL('/owner/dashboard', request.url));
+      return redirectNoStore('/owner/dashboard', request);
     }
   }
   

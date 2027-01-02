@@ -67,14 +67,15 @@ export class AuthService {
     }
     const isMatch = await bcrypt.compare(pass, user.password);
     if (!isMatch) {
-      await this.recordActivity(
+      // Fire-and-forget telemetry so auth latency is unaffected
+      void this.recordActivity(
         user._id as Types.ObjectId,
         LoginActivityStatus.FAILED,
         req,
       );
       throw new UnauthorizedException('Invalid email or password');
     }
-    await this.recordActivity(
+    void this.recordActivity(
       user._id as Types.ObjectId,
       LoginActivityStatus.SUCCESS,
       req,
@@ -117,13 +118,15 @@ export class AuthService {
     if (!sessionId) {
       sessionId = crypto.randomBytes(16).toString('hex');
       if (this.sessionModel) {
-        try {
-          const client = parseClientInfo(
-            req?.headers?.['user-agent'] as string | undefined,
-            (req?.headers?.['x-forwarded-for'] as string | undefined) ||
-              req?.ip,
-          );
-          await this.sessionModel.create({
+        const client = parseClientInfo(
+          req?.headers?.['user-agent'] as string | undefined,
+          (req?.headers?.['x-forwarded-for'] as string | undefined) ||
+            req?.ip,
+        );
+        // Non-blocking session write so login/signup responds immediately.
+        // JwtStrategy only rejects if a session document exists AND isRevoked === true.
+        void this.sessionModel
+          .create({
             userId: new Types.ObjectId(user._id.toString()),
             sessionId,
             device: client.device,
@@ -133,10 +136,10 @@ export class AuthService {
             location: client.location,
             lastActiveAt: new Date(),
             isRevoked: false,
+          })
+          .catch(() => {
+            // Do not fail auth flow if session telemetry write fails
           });
-        } catch {
-          // Do not fail auth flow if session telemetry write fails
-        }
       }
     }
 

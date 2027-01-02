@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchApi, setAuthSession } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -18,39 +17,53 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
   const { setUser } = useAuth();
+
+  useEffect(() => {
+    // Background wake-up ping to backend while user is filling out the signup form.
+    // Do NOT prefetch /owner/dashboard here while unauthenticated: middleware redirects it to /login.
+    const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+    fetch(backendUrl, { method: "GET", mode: "no-cors" }).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setLoading(true);
 
     try {
+      const normalizedName = name.trim();
+      const normalizedEmail = email.trim();
       const authData = await fetchApi("/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name: normalizedName, email: normalizedEmail, password }),
       });
-      
-      if (authData?.token) {
-        await setAuthSession(authData.token);
+
+      if (!authData || !authData.token) {
+        throw new Error(authData?.message || "Account created without a valid session token");
       }
 
-      let user = authData;
-      try {
-        const me = await fetchApi("/auth/me");
-        if (me) user = me;
-      } catch (meErr) {
-        console.warn("Could not fetch /auth/me, fallback to signup data:", meErr);
-      }
+      // 1. Synchronously set token cookie and localStorage
+      setAuthSession(authData.token);
 
-      setUser(user);
+      // 2. Build user object directly from signup response (no extra /auth/me round-trip!)
+      const userData = {
+        id: authData.id || authData._id,
+        name: authData.name || normalizedName || "Owner",
+        email: authData.email || normalizedEmail,
+        role: authData.role || "OWNER",
+      };
 
-      if (user?.role === "OWNER" || user?.role === "SUPER_ADMIN") {
-        router.push("/owner/dashboard");
-      } else {
-        router.push("/");
-      }
+      // 3. Immediately set user state and localStorage
+      setUser(userData);
+
+      // 4. Hard replace so middleware sees the fresh token cookie and avoids stale Router Cache
+      const destination =
+        userData.role === "OWNER" || userData.role === "SUPER_ADMIN"
+          ? "/owner/dashboard"
+          : "/";
+      window.location.replace(destination);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to create account");
       setLoading(false);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { fetchApi, setAuthSession } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -19,28 +18,27 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const router = useRouter();
   const { setUser } = useAuth();
 
   useEffect(() => {
-    // 1. Prefetch destination routes so navigation is instantaneous after login
-    router.prefetch("/owner/dashboard");
-    router.prefetch("/owner/pgs");
-
-    // 2. Background wake-up ping to backend (wakes up Render container while user is typing credentials)
+    // Background wake-up ping to backend (wakes up Render container while user is typing credentials).
+    // Do NOT prefetch /owner/dashboard here while unauthenticated: middleware redirects it to /login
+    // and Next.js Router Cache can serve that stale redirect after login.
     const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
     fetch(backendUrl, { method: "GET", mode: "no-cors" }).catch(() => {});
-  }, [router]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setLoading(true);
 
     try {
+      const normalizedEmail = email.trim();
       const authData = await fetchApi("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: normalizedEmail, password }),
       });
 
       if (!authData || !authData.token) {
@@ -54,19 +52,20 @@ export default function LoginPage() {
       const userData = {
         id: authData.id || authData._id,
         name: authData.name || "Owner",
-        email: authData.email || email,
+        email: authData.email || normalizedEmail,
         role: authData.role || "OWNER",
       };
 
       // 3. Immediately set user state and localStorage
       setUser(userData);
-      
-      // 4. Instant navigation to destination
-      if (userData.role === "OWNER" || userData.role === "SUPER_ADMIN") {
-        router.replace("/owner/dashboard");
-      } else {
-        router.replace("/student/complaints");
-      }
+
+      // 4. Hard replace so the browser sends the fresh token cookie directly to middleware
+      // and bypasses any stale client Router Cache entries.
+      const destination =
+        userData.role === "OWNER" || userData.role === "SUPER_ADMIN"
+          ? "/owner/dashboard"
+          : "/student/complaints";
+      window.location.replace(destination);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to log in");
       setLoading(false);

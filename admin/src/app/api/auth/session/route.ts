@@ -7,12 +7,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Token is required' }, { status: 400 });
     }
 
+    const isHttps =
+      request.headers.get('x-forwarded-proto') === 'https' ||
+      request.url.startsWith('https://');
+
     const response = NextResponse.json({ success: true });
     response.cookies.set('token', token, {
       path: '/',
       httpOnly: false,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: isHttps,
       maxAge: 7 * 24 * 60 * 60, // 7 days
     });
     return response;
@@ -23,6 +27,6 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   const response = NextResponse.json({ success: true });
-  response.cookies.delete('token');
+  response.cookies.set('token', '', { path: '/', maxAge: 0 });
   return response;
 }
